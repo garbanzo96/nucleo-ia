@@ -40,8 +40,6 @@
     toro(u, v, t) { const a = u * TAU, b = v * TAU + t * .5, r = .74 + .3 * Math.cos(b); return [r * Math.cos(a), .3 * Math.sin(b), r * Math.sin(a)]; },
     malla(u, v, t) { const x = (u - .5) * 2.1, z = (v - .5) * 2.1; return [x, .2 * Math.sin(3 * x + t) * Math.cos(2.6 * z + t * .7), z]; },
     anillos(u, v, t) { const a = u * TAU + t * .2, w = mitad(v) * .3, c = .8 * Math.cos(a), s = .8 * Math.sin(a); return v < .5 ? [c - .4, w, s] : [c + .4, s, w]; },
-    helice(u, v, t) { const a = u * TAU * 2 + t * .4 + (v < .5 ? 0 : Math.PI); return [.5 * Math.cos(a), (u - .5) * 2.1 + mitad(v) * .3, .5 * Math.sin(a)]; },
-    columna(u, v, t) { const a = u * TAU, r = .5 + .05 * Math.cos(8 * a) + .04 * Math.sin(v * 6 + t); return [r * Math.cos(a), (v - .5) * 2, r * Math.sin(a)]; },
   };
   const PALETA = Array.from({ length: 32 }, (_, i) => {
     const d = i / 31;
@@ -54,7 +52,7 @@
     constructor(lienzo) {
       this.c = lienzo; this.g = lienzo.getContext('2d');
       this.cols = +lienzo.dataset.cols; this.filas = +lienzo.dataset.filas;
-      this.de = this.a = lienzo.dataset.forma; this.k = 1; this.visible = false;
+      this.forma = formas[lienzo.dataset.forma]; this.visible = false;
       this.portada = lienzo.classList.contains('portada-cinta');
       new ResizeObserver(() => this.medir()).observe(lienzo);
     }
@@ -65,26 +63,17 @@
       this.g.setTransform(d, 0, 0, d, 0, 0);
       this.dibujar();
     }
-    cambiar(forma) {
-      if (forma === this.a || !formas[forma]) return;
-      this.de = this.a; this.a = forma; this.k = pausado ? 1 : 0;
-      if (pausado) this.dibujar();
-    }
     dibujar() {
       const { g, w, h, cols, filas } = this, t = tiempo;
       if (!w || !h) return;
       g.clearRect(0, 0, w, h);
       g.globalCompositeOperation = 'lighter';
-      if (this.k < 1) this.k = Math.min(1, this.k + .026);
-      const k = this.k * this.k * (3 - 2 * this.k);
-      const A = formas[this.a], D = formas[this.de];
       const giro = t * .16 + sx * .3, incl = (this.portada ? 1.0 : .48) + sy * .14;
       const cg = Math.cos(giro), sg = Math.sin(giro), ci = Math.cos(incl), si = Math.sin(incl);
       const S = Math.min(w, h) * (this.portada ? .31 : .36), cx = w * (this.portada && innerWidth > 960 ? .64 : .5), cy = h * .5;
       for (let i = 0; i < cols; i++) for (let j = 0; j < filas; j++) {
         const u = i / cols, v = j / (filas - 1);
-        let [x, y, z] = A(u, v, t);
-        if (k < 1) { const q = D(u, v, t); x = q[0] + (x - q[0]) * k; y = q[1] + (y - q[1]) * k; z = q[2] + (z - q[2]) * k; }
+        const [x, y, z] = this.forma(u, v, t);
         const x1 = x * cg + z * sg, z1 = z * cg - x * sg;
         const y2 = y * ci - z1 * si, z2 = y * si + z1 * ci;
         const f = 3 / (3 - z2), d = Math.max(0, Math.min(1, (z2 + 1.25) / 2.5));
@@ -121,20 +110,16 @@
 
   // 4. Pausa visible del movimiento (regla del manual de marca).
   const boton = document.querySelector('.pausa-btn');
+  const en = raiz.lang.startsWith('en');
   const pintarPausa = () => {
     raiz.classList.toggle('pausa', pausado);
-    boton.title = pausado ? 'Reanudar movimiento' : 'Pausar movimiento';
+    boton.title = pausado ? (en ? 'Resume motion' : 'Reanudar movimiento') : (en ? 'Pause motion' : 'Pausar movimiento');
     boton.setAttribute('aria-label', boton.title);
   };
   boton.addEventListener('click', () => { pausado = !pausado; pintarPausa(); andar(); });
   pintarPausa(); andar();
 
-  // 5. Diplomado: al abrir un módulo, los puntos del disco se reordenan en su figura.
-  const disco = figuras.find(f => f.c.id === 'disco-figura');
-  document.querySelectorAll('#modulos details').forEach(d =>
-    d.addEventListener('toggle', () => { if (d.open) disco.cambiar(d.dataset.forma); }));
-
-  // 6. Menú en móvil.
+  // 5. Menú en móvil.
   const menuBtn = document.querySelector('.menu-btn'), menu = document.getElementById('menu');
   const abrir = si => { menu.classList.toggle('abierto', si); menuBtn.setAttribute('aria-expanded', si); };
   menuBtn.addEventListener('click', () => abrir(!menu.classList.contains('abierto')));
