@@ -1,0 +1,15 @@
+.git
+.github
+.gitignore
+Dockerfile
+.dockerignore
+Caddyfile
+railway.json
+README.md
+agentes
+sala/supabase
+sala/tests
+sala/ABRIR_DEMO.command
+sala/LEEME.md
+sala/SETUP.md
+sala/preview.py
