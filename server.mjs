@@ -1,0 +1,462 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import zlib from 'node:zlib';
+
+const PORT = Number(process.env.PORT || 8080);
+const ROOT = path.resolve(process.env.ROOT_DIR || '/srv');
+const SALA_PASSWORD = process.env.SALA_PASSWORD || '';
+const COOKIE_NAME = 'sala_gate';
+const COOKIE_TTL_SEC = 60 * 60 * 24 * 30; // 30 days
+const MAX_ATTEMPTS = 10;
+const WINDOW_MS = 15 * 60 * 1000;
+
+const EXPECTED_HASH = SALA_PASSWORD
+  ? crypto.createHash('sha256').update(SALA_PASSWORD).digest()
+  : null;
+const COOKIE_SECRET = SALA_PASSWORD
+  ? crypto.createHmac('sha256', SALA_PASSWORD).update('nucleo-ia:sala-gate:v1').digest()
+  : null;
+
+const attempts = new Map();
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.py': 'text/x-python; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+};
+
+const COMPRESSIBLE = new Set([
+  '.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml', '.py', '.md',
+]);
+
+function baseHeaders(isSala) {
+  const h = {
+    'Strict-Transport-Security': 'max-age=31536000',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  };
+  if (isSala) {
+    h['X-Robots-Tag'] = 'noindex, nofollow';
+    h['Cache-Control'] = 'no-store';
+  }
+  return h;
+}
+
+function getClientIp(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.length > 0) {
+    return xff.split(',')[0].trim();
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const entry = attempts.get(ip);
+  if (!entry) return false;
+  if (now > entry.resetAt) {
+    attempts.delete(ip);
+    return false;
+  }
+  return entry.count >= MAX_ATTEMPTS;
+}
+
+function recordFailure(ip) {
+  const now = Date.now();
+  if (attempts.size > 1000) {
+    for (const [k, v] of attempts) {
+      if (now > v.resetAt) attempts.delete(k);
+    }
+    if (attempts.size > 1000) attempts.clear();
+  }
+  const entry = attempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    attempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function signCookie(exp) {
+  const payload = String(exp);
+  const sig = crypto.createHmac('sha256', COOKIE_SECRET).update(payload).digest('hex');
+  return `${payload}.${sig}`;
+}
+
+function parseCookies(header) {
+  const out = {};
+  if (!header) return out;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    out[k] = v;
+  }
+  return out;
+}
+
+function hasValidGateCookie(req) {
+  if (!COOKIE_SECRET) return false;
+  const raw = parseCookies(req.headers.cookie)[COOKIE_NAME];
+  if (!raw) return false;
+  const dot = raw.indexOf('.');
+  if (dot === -1) return false;
+  const expStr = raw.slice(0, dot);
+  const sigHex = raw.slice(dot + 1);
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+  if (!/^[0-9a-f]{64}$/.test(sigHex)) return false;
+  const expectedHex = crypto.createHmac('sha256', COOKIE_SECRET).update(expStr).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(sigHex, 'hex'), Buffer.from(expectedHex, 'hex'));
+}
+
+function sanitizeNext(next) {
+  if (typeof next !== 'string') return '/sala/';
+  if (!next.startsWith('/sala/') || next.startsWith('//') || /[\r\n]/.test(next)) {
+    return '/sala/';
+  }
+  return next;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function renderGatePage({ next = '/sala/', error = '' } = {}) {
+  const safeNext = escapeHtml(sanitizeNext(next));
+  const errHtml = error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : '';
+  return `<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Acceso · Sala · Núcleo IA</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: #0a0a0a;
+    color: #f5f5f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  }
+  main {
+    width: 100%;
+    max-width: 380px;
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 14px;
+    padding: 2rem;
+  }
+  img { height: 28px; width: auto; display: block; margin-bottom: 1.5rem; filter: invert(1); }
+  h1 { font-size: 1.25rem; margin: 0 0 0.4rem; font-weight: 600; }
+  p.sub { margin: 0 0 1.4rem; font-size: 0.9rem; color: #a3a3a3; line-height: 1.45; }
+  label { display: block; font-size: 0.85rem; color: #d4d4d4; margin-bottom: 0.45rem; }
+  input[type="password"] {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #0a0a0a;
+    color: #fff;
+    outline: none;
+  }
+  input[type="password"]:focus { border-color: #fff; }
+  button {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 0;
+    border-radius: 8px;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+  }
+  button:hover { background: #e5e5e5; }
+  .err { margin: 0.9rem 0 0; font-size: 0.88rem; color: #f87171; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/assets/logo.svg" alt="Núcleo IA">
+  <h1>Sala de redacción</h1>
+  <p class="sub">Ingresa la contraseña para acceder.</p>
+  <form method="post" action="/sala/_acceso">
+    <input type="hidden" name="next" value="${safeNext}">
+    <label for="pw">Contraseña</label>
+    <input id="pw" name="password" type="password" required autofocus autocomplete="current-password">
+    <button type="submit">Entrar</button>
+    ${errHtml}
+  </form>
+</main>
+</body>
+</html>`;
+}
+
+function readBody(req, limit = 4096) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > limit) {
+        reject(new Error('Body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function sendStatic(req, res, filePath, isSala) {
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME[ext] || 'application/octet-stream';
+  const headers = {
+    ...baseHeaders(isSala),
+    'Content-Type': contentType,
+  };
+
+  if (!isSala) {
+    const rel = '/' + path.relative(ROOT, filePath).split(path.sep).join('/');
+    if (rel.startsWith('/assets/')) {
+      headers['Cache-Control'] = 'public, max-age=86400';
+    } else if (ext === '.css' || ext === '.js') {
+      headers['Cache-Control'] = 'public, max-age=604800';
+    } else {
+      headers['Cache-Control'] = 'public, max-age=300';
+    }
+  }
+
+  const stat = fs.statSync(filePath);
+  headers['Last-Modified'] = stat.mtime.toUTCString();
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  headers['ETag'] = etag;
+
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  const useGzip = COMPRESSIBLE.has(ext) && /\bgzip\b/i.test(acceptEnc) && stat.size > 256;
+
+  if (req.method === 'HEAD') {
+    if (!useGzip) headers['Content-Length'] = String(stat.size);
+    else headers['Vary'] = 'Accept-Encoding';
+    res.writeHead(200, headers);
+    res.end();
+    return;
+  }
+
+  if (useGzip) {
+    headers['Content-Encoding'] = 'gzip';
+    headers['Vary'] = 'Accept-Encoding';
+    res.writeHead(200, headers);
+    fs.createReadStream(filePath).pipe(zlib.createGzip()).pipe(res);
+  } else {
+    headers['Content-Length'] = String(stat.size);
+    res.writeHead(200, headers);
+    fs.createReadStream(filePath).pipe(res);
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (host === 'www.nucleo-ia.cl') {
+      res.writeHead(301, {
+        ...baseHeaders(false),
+        Location: `https://nucleo-ia.cl${req.url || '/'}`,
+      });
+      res.end();
+      return;
+    }
+
+    const url = new URL(req.url || '/', 'http://localhost');
+    let pathname;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      res.writeHead(400, baseHeaders(false));
+      res.end('Bad Request');
+      return;
+    }
+    if (pathname.includes('\0')) {
+      res.writeHead(400, baseHeaders(false));
+      res.end('Bad Request');
+      return;
+    }
+
+    const isSala = pathname === '/sala' || pathname.startsWith('/sala/');
+
+    if (isSala) {
+      if (!EXPECTED_HASH) {
+        res.writeHead(503, { ...baseHeaders(true), 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Acceso a la sala no configurado.');
+        return;
+      }
+
+      if (pathname === '/sala/_salir' && req.method === 'POST') {
+        const isHttps = req.headers['x-forwarded-proto'] === 'https';
+        res.writeHead(303, {
+          ...baseHeaders(true),
+          'Set-Cookie': `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/sala; Max-Age=0${isHttps ? '; Secure' : ''}`,
+          Location: '/sala/',
+        });
+        res.end();
+        return;
+      }
+
+      if (pathname === '/sala/_acceso' && req.method === 'POST') {
+        const ip = getClientIp(req);
+        if (isRateLimited(ip)) {
+          res.writeHead(429, { ...baseHeaders(true), 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(renderGatePage({ error: 'Demasiados intentos. Espera unos minutos.' }));
+          return;
+        }
+        const body = await readBody(req);
+        const params = new URLSearchParams(body);
+        const password = params.get('password') || '';
+        const next = sanitizeNext(params.get('next') || '/sala/');
+        const actualHash = crypto.createHash('sha256').update(password).digest();
+
+        if (crypto.timingSafeEqual(actualHash, EXPECTED_HASH)) {
+          attempts.delete(ip);
+          const exp = Math.floor(Date.now() / 1000) + COOKIE_TTL_SEC;
+          const token = signCookie(exp);
+          const isHttps = req.headers['x-forwarded-proto'] === 'https';
+          res.writeHead(303, {
+            ...baseHeaders(true),
+            'Set-Cookie': `${COOKIE_NAME}=${token}; HttpOnly; SameSite=Lax; Path=/sala; Max-Age=${COOKIE_TTL_SEC}${isHttps ? '; Secure' : ''}`,
+            Location: next,
+          });
+          res.end();
+          return;
+        }
+
+        recordFailure(ip);
+        res.writeHead(401, { ...baseHeaders(true), 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(renderGatePage({ next, error: 'Contraseña incorrecta.' }));
+        return;
+      }
+
+      if (!hasValidGateCookie(req)) {
+        const wantsHtml =
+          pathname === '/sala' ||
+          pathname === '/sala/' ||
+          pathname === '/sala/index.html' ||
+          String(req.headers.accept || '').includes('text/html');
+        if (wantsHtml && (req.method === 'GET' || req.method === 'HEAD')) {
+          const next = pathname === '/sala' ? '/sala/' : sanitizeNext(pathname + url.search);
+          const html = renderGatePage({ next });
+          res.writeHead(401, {
+            ...baseHeaders(true),
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Length': String(Buffer.byteLength(html)),
+          });
+          res.end(req.method === 'HEAD' ? undefined : html);
+          return;
+        }
+        res.writeHead(401, { ...baseHeaders(true), 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Acceso restringido');
+        return;
+      }
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, baseHeaders(isSala));
+      res.end('Method Not Allowed');
+      return;
+    }
+
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.some((s) => s.startsWith('.'))) {
+      res.writeHead(404, baseHeaders(isSala));
+      res.end('Not Found');
+      return;
+    }
+
+    const resolved = path.resolve(ROOT, '.' + pathname);
+    if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+      res.writeHead(403, baseHeaders(isSala));
+      res.end('Forbidden');
+      return;
+    }
+
+    let target = resolved;
+    let stat;
+    try {
+      stat = fs.statSync(target);
+    } catch {
+      res.writeHead(404, baseHeaders(isSala));
+      res.end('Not Found');
+      return;
+    }
+
+    if (stat.isDirectory()) {
+      if (!pathname.endsWith('/')) {
+        res.writeHead(301, {
+          ...baseHeaders(isSala),
+          Location: `${pathname}/${url.search}`,
+        });
+        res.end();
+        return;
+      }
+      target = path.join(target, 'index.html');
+      try {
+        stat = fs.statSync(target);
+      } catch {
+        res.writeHead(404, baseHeaders(isSala));
+        res.end('Not Found');
+        return;
+      }
+    }
+
+    if (!stat.isFile()) {
+      res.writeHead(404, baseHeaders(isSala));
+      res.end('Not Found');
+      return;
+    }
+
+    sendStatic(req, res, target, isSala);
+  } catch (err) {
+    console.error(err);
+    res.writeHead(500, baseHeaders(false));
+    res.end('Internal Server Error');
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Listening on :${PORT} (sala gate: ${EXPECTED_HASH ? 'enabled' : 'disabled'})`);
+});
