@@ -1,30 +1,23 @@
-# Web de Núcleo IA
+# Núcleo IA
 
-Sitio estático de una página: `index.html`, `styles.css`, `app.js` y `assets/`. Sin compilación, dependencias, analítica ni cookies.
+[Entrar al sitio en español](https://garbanzo96.github.io/nucleo-ia/) · [Visit the site in English](https://garbanzo96.github.io/nucleo-ia/en/)
 
-## Ver en local
+[Probar un caso](https://garbanzo96.github.io/nucleo-ia/#proyecto) · [Ver el equipo](https://garbanzo96.github.io/nucleo-ia/#equipo) · [Descargar tres ejemplos en JSON](https://garbanzo96.github.io/nucleo-ia/assets/casos.json)
 
-```sh
-python3 -m http.server 4173 --bind 127.0.0.1
-```
+Los ejemplos son simulaciones. La propuesta de 2027 está sujeta a financiamiento.
 
-Luego abre http://127.0.0.1:4173.
+## Desarrollo
 
-## Publicar en GitHub Pages
+Desde la raíz del repositorio ejecuta `python3 -m http.server 4173 --bind 127.0.0.1` y abre [la portada](http://127.0.0.1:4173/) o [la versión en inglés](http://127.0.0.1:4173/en/).
 
-Sube esta carpeta como raíz del repositorio. En GitHub: Settings → Pages → Deploy from a branch → `main` / root. Las rutas son relativas, así que funciona tanto en `usuario.github.io/repo` como en un dominio propio.
-
-## Editar
-
-El sitio tiene dos páginas con el mismo contenido: `index.html` (español) y `en/index.html` (inglés). Comparten `styles.css`, `app.js` y `assets/`. Todo cambio de texto se hace en las dos.
-
-- Avances: lista `<ol class="avances">`, un `<li>` por frente, con su estado en `<span class="estado">`.
-- Equipo: lista `<ul class="equipo">`, un `<li>` por persona.
-- Correo de contacto: el `mailto:` de la sección `#contacto`.
-- Colores, radios y tipografía (manual de marca v3): variables al inicio de `styles.css`.
-- Figuras de puntos: funciones de `formas` en `app.js`. Cada `<canvas class="figura">` elige la suya con `data-forma`.
-- `notas/` la escribe la sala de redacción al publicar; no se edita a mano.
+- Edita `index.html` y `en/index.html` en paralelo. Conserva los identificadores de sección para los enlaces entre idiomas.
+- Al modificar los casos, actualiza también `assets/casos.json`. Las pautas y los perfiles se pueden leer sin JavaScript.
+- Ambas páginas comparten `styles.css`, `app.js` y `assets/`. No requieren compilación ni conexión a servicios de IA.
+- GitHub Pages publica desde la raíz de `main`. Verifica las dos portadas después de actualizar el repositorio.
+- La sala de redacción administra `notas/` por separado.
 
 ## Créditos
 
-Marca: archivos del kit de identidad de Núcleo IA.
+Identidad visual de Núcleo IA, versión 4. Inter e IBM Plex Mono se sirven localmente con sus licencias en `assets/fonts/`.
+
+Retratos de [ENIGMA](https://www.grupoenigma.cl/es/miembros), [Universidad de Chile](https://filosofia.uchile.cl/noticias/174417/cefh-celebrara-congreso-de-estudios-nueva-constitucion), [Oscar Muñoz Moya](https://researchid.co/omunozmoya) y [Martín Barra-Acuña](https://martinbarra.achefa.cl/).

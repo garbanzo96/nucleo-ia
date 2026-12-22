@@ -1,127 +1,150 @@
-// Núcleo IA · movimiento. Sin dependencias. Si este archivo falla, el contenido sigue visible salvo las entradas.
 (() => {
   'use strict';
-  const raiz = document.documentElement;
-  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pausado = reducido;
-
-  // 1. Entradas: cada parte de una sección aparece al entrar en pantalla, escalonada.
-  const partes = [...document.querySelectorAll('[data-rev]')];
-  if ('IntersectionObserver' in window && !reducido) {
-    const vigia = new IntersectionObserver(es => {
-      es.filter(e => e.isIntersecting).forEach((e, i) => {
-        e.target.style.transitionDelay = i * 70 + 'ms';
-        e.target.classList.add('visto');
-        vigia.unobserve(e.target);
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    partes.forEach(el => vigia.observe(el));
-  } else partes.forEach(el => el.classList.add('visto'));
-
-  // 2. Matrices 10 × 10: un punto encendido por cada punto porcentual.
-  const AZUL = [7, 91, 255], CIAN = [0, 181, 232], CLARO = [110, 226, 255];
-  const mezcla = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  document.querySelectorAll('.matriz').forEach(m => {
-    const n = +m.dataset.n;
-    for (let i = 0; i < 100; i++) {
-      const p = document.createElement('i');
-      p.style.setProperty('--i', i);
-      if (i < n) { p.className = 'on'; p.style.setProperty('--c', `rgb(${mezcla(AZUL, CIAN, i / n)})`); }
-      m.append(p);
+  const en = document.documentElement.lang === 'en';
+  const menu = document.querySelector('#menu');
+  const toggle = document.querySelector('.menu-btn');
+  const mobile = matchMedia('(max-width: 800px)');
+  function openMenu(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? (en ? 'Close' : 'Cerrar') : (en ? 'Menu' : 'Menú');
+    menu.hidden = mobile.matches && !open;
+  }
+  toggle.hidden = false;
+  openMenu(false);
+  mobile.addEventListener('change', () => openMenu(false));
+  toggle.addEventListener('click', () => {
+    openMenu(menu.hidden);
+    if (!menu.hidden) menu.querySelector('a').focus();
+  });
+  document.addEventListener('click', e => {
+    if (!toggle.contains(e.target)) openMenu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      openMenu(false);
+      toggle.focus();
     }
   });
-
-  // 3. Figuras de puntos. Cada forma lleva (u, v, t) a un punto [x, y, z] en torno a ±1.
-  const TAU = Math.PI * 2;
-  const mitad = v => (v * 2) % 1 - .5; // dos cintas dentro de una misma grilla
-  const formas = {
-    cinta(u, v, t) { const a = u * TAU, g = a + t * .35, w = (v - .5) * .58, r = 1 + .1 * Math.sin(3 * a + t * .4) + .05 * Math.sin(2 * a - t * .3) + w * Math.cos(g); return [r * Math.cos(a), w * Math.sin(g), r * Math.sin(a)]; },
-    esfera(u, v, t) { const a = u * TAU, b = (.04 + v * .92) * Math.PI, r = .98 + .08 * Math.sin(b) * Math.sin(5 * b + t) * Math.sin(3 * a + t * .5); return [r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)]; },
-    toro(u, v, t) { const a = u * TAU, b = v * TAU + t * .5, r = .74 + .3 * Math.cos(b); return [r * Math.cos(a), .3 * Math.sin(b), r * Math.sin(a)]; },
-    malla(u, v, t) { const x = (u - .5) * 2.1, z = (v - .5) * 2.1; return [x, .2 * Math.sin(3 * x + t) * Math.cos(2.6 * z + t * .7), z]; },
-    anillos(u, v, t) { const a = u * TAU + t * .2, w = mitad(v) * .3, c = .8 * Math.cos(a), s = .8 * Math.sin(a); return v < .5 ? [c - .4, w, s] : [c + .4, s, w]; },
-  };
-  const PALETA = Array.from({ length: 32 }, (_, i) => {
-    const d = i / 31;
-    return `rgb(${d < .72 ? mezcla(AZUL, CIAN, d / .72) : mezcla(CIAN, CLARO, (d - .72) / .28)})`;
+  document.querySelector('.barra').addEventListener('focusout', e => {
+    if (!e.currentTarget.contains(e.relatedTarget)) openMenu(false);
   });
-
-  let tiempo = 8, previo = 0, cuadro = 0, px = 0, py = 0, sx = 0, sy = 0;
-
-  class Figura {
-    constructor(lienzo) {
-      this.c = lienzo; this.g = lienzo.getContext('2d');
-      this.cols = +lienzo.dataset.cols; this.filas = +lienzo.dataset.filas;
-      this.forma = formas[lienzo.dataset.forma]; this.visible = false;
-      this.portada = lienzo.classList.contains('portada-cinta');
-      new ResizeObserver(() => this.medir()).observe(lienzo);
+  function syncLinks() {
+    const hash = location.hash;
+    for (const a of document.querySelectorAll('[hreflang][lang]')) {
+      if (a.protocol === 'file:') a.setAttribute('href', en ? '../index.html' : 'en/index.html');
+      a.hash = document.getElementById(hash.slice(1)) ? hash : '';
     }
-    medir() {
-      const d = Math.min(devicePixelRatio || 1, 2);
-      this.w = this.c.clientWidth; this.h = this.c.clientHeight;
-      this.c.width = this.w * d; this.c.height = this.h * d;
-      this.g.setTransform(d, 0, 0, d, 0, 0);
-      this.dibujar();
+    for (const link of menu.children) {
+      if (link.hash === hash) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
     }
-    dibujar() {
-      const { g, w, h, cols, filas } = this, t = tiempo;
-      if (!w || !h) return;
-      g.clearRect(0, 0, w, h);
-      g.globalCompositeOperation = 'lighter';
-      const giro = t * .16 + sx * .3, incl = (this.portada ? 1.0 : .48) + sy * .14;
-      const cg = Math.cos(giro), sg = Math.sin(giro), ci = Math.cos(incl), si = Math.sin(incl);
-      const S = Math.min(w, h) * (this.portada ? .31 : .36), cx = w * (this.portada && innerWidth > 960 ? .64 : .5), cy = h * .5;
-      for (let i = 0; i < cols; i++) for (let j = 0; j < filas; j++) {
-        const u = i / cols, v = j / (filas - 1);
-        const [x, y, z] = this.forma(u, v, t);
-        const x1 = x * cg + z * sg, z1 = z * cg - x * sg;
-        const y2 = y * ci - z1 * si, z2 = y * si + z1 * ci;
-        const f = 3 / (3 - z2), d = Math.max(0, Math.min(1, (z2 + 1.25) / 2.5));
-        const r = Math.max(.6, S * .011 * (.3 + d * 1.3) * f);
-        const X = cx + x1 * f * S, Y = cy - y2 * f * S;
-        g.fillStyle = PALETA[(d * 31) | 0];
-        if (d > .6) { g.globalAlpha = .07; g.beginPath(); g.arc(X, Y, r * 2.8, 0, TAU); g.fill(); } // halo de los puntos cercanos
-        g.globalAlpha = .3 + d * .7;
-        g.beginPath(); g.arc(X, Y, r, 0, TAU); g.fill();
+  }
+  syncLinks();
+  window.addEventListener('hashchange', syncLinks);
+
+  // Las pautas y los tres casos también se leen sin JavaScript.
+  const selector = document.querySelector('.selector');
+  const cases = [...document.querySelectorAll('.pruebas article')];
+  let index = 0;
+  function showCase(i) {
+    index = (i + cases.length) % cases.length;
+    cases.forEach((item, j) => { item.hidden = j !== index; });
+    selector.querySelector('span').textContent = en
+      ? 'Case ' + (index + 1) + ' of ' + cases.length
+      : 'Caso ' + (index + 1) + ' de ' + cases.length;
+  }
+  cases.forEach(item => {
+    item.querySelectorAll('[hidden]').forEach(el => { el.hidden = false; });
+    const options = item.querySelectorAll('button');
+    options.forEach(button => button.addEventListener('click', () => {
+      options.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      item.querySelector('[role=status]').textContent = button.dataset.result;
+      item.querySelector('details').open = true;
+    }));
+  });
+  selector.hidden = false;
+  selector.firstElementChild.onclick = () => showCase(index - 1);
+  selector.lastElementChild.onclick = () => showCase(index + 1);
+  showCase(0);
+
+  // Cinta de puntos de la marca. La imagen estática queda como respaldo.
+  const canvas = document.querySelector('.figura canvas');
+  const g = canvas.getContext('2d');
+  if (!g || !window.ResizeObserver || !window.IntersectionObserver) return;
+  const pause = document.querySelector('.pausa');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = reduced.matches;
+  let visible = false, frame = 0, last = 0, time = 0;
+  const tau = 2 * Math.PI;
+  const palette = Array.from({length: 64}, (_, i) => {
+    const a = i / 63;
+    return 'rgb(' + Math.round(7 + 91 * a ** 6) + ',' + Math.round(64 + 160 * a) + ',255)';
+  });
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    const scale = Math.min(w, h) * .138;
+    const tilt = -.3 + .25 * Math.sin(time * .24);
+    const axis = .14 + .20 * Math.sin(time * .16);
+    const ca = Math.cos(axis), sa = Math.sin(axis);
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    g.clearRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter';
+    // Nudo de trébol. La torsión deja ver ambos lados de la cinta.
+    const count = w < 500 ? 212 : 300;
+    for (let i = 0; i < count; i++) {
+      const u = tau * i / count;
+      const angle = 2 * u - Math.PI / 2;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const radius = 1.94 + .82 * Math.cos(3 * u);
+      const depth = Math.sin(3 * u);
+      const twist = u * 3 - time * .32 + .48;
+      const dx = Math.cos(twist), dz = Math.sin(twist);
+      for (let j = -9; j <= 9; j++) {
+        const offset = j * .066;
+        const r = radius + offset * dx;
+        const x = r * c, y = r * s, z = depth + offset * dz;
+        const y1 = y * ct - z * st, z1 = y * st + z * ct;
+        const f = 10 / (10 - z1);
+        const d = Math.max(0, Math.min(1, .48 + z1 * .24 + offset * .17));
+        g.globalAlpha = .37 + d * .52;
+        g.fillStyle = palette[Math.floor(d * 63)];
+        g.beginPath();
+        g.arc(w / 2 + (x * ca - y1 * sa) * f * scale,
+              h * .48 + (x * sa + y1 * ca) * f * scale,
+              Math.max(.7, scale * (.009 + .024 * d) * f), 0, tau);
+        g.fill();
       }
-      g.globalAlpha = 1;
     }
   }
-
-  const figuras = [...document.querySelectorAll('canvas.figura')].map(c => new Figura(c));
-  const enVista = new IntersectionObserver(es => es.forEach(e => {
-    const f = figuras.find(f => f.c === e.target);
-    f.visible = e.isIntersecting;
-    if (f.visible && pausado) f.dibujar();
-  }));
-  figuras.forEach(f => enVista.observe(f.c));
-
-  function ciclo(ahora) {
-    tiempo += Math.min(.05, (ahora - previo) / 1000); previo = ahora;
-    sx += (px - sx) * .05; sy += (py - sy) * .05;
-    for (const f of figuras) if (f.visible) f.dibujar();
-    cuadro = pausado ? 0 : requestAnimationFrame(ciclo);
+  function loop(now) {
+    if (now - last >= 1000 / 30 - 1) {
+      time += Math.min(.06, (now - last) / 1000);
+      last = now;
+      draw();
+    }
+    frame = requestAnimationFrame(loop);
   }
-  function andar() {
-    if (pausado || cuadro) return;
-    previo = performance.now(); cuadro = requestAnimationFrame(ciclo);
+  function syncMotion() {
+    cancelAnimationFrame(frame);
+    if (visible && !paused && !document.hidden) frame = requestAnimationFrame(loop);
+    pause.title = paused ? (en ? 'Resume motion' : 'Reanudar movimiento') : (en ? 'Pause motion' : 'Pausar movimiento');
+    pause.setAttribute('aria-label', pause.title);
+    pause.querySelector('path').setAttribute('d', paused ? 'M3 1v14l11-7z' : 'M3 2h3v12H3zm7 0h3v12h-3z');
   }
-  addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; }, { passive: true });
-
-  // 4. Pausa visible del movimiento (regla del manual de marca).
-  const boton = document.querySelector('.pausa-btn');
-  const en = raiz.lang.startsWith('en');
-  const pintarPausa = () => {
-    raiz.classList.toggle('pausa', pausado);
-    boton.title = pausado ? (en ? 'Resume motion' : 'Reanudar movimiento') : (en ? 'Pause motion' : 'Pausar movimiento');
-    boton.setAttribute('aria-label', boton.title);
-  };
-  boton.addEventListener('click', () => { pausado = !pausado; pintarPausa(); andar(); });
-  pintarPausa(); andar();
-
-  // 5. Menú en móvil.
-  const menuBtn = document.querySelector('.menu-btn'), menu = document.getElementById('menu');
-  const abrir = si => { menu.classList.toggle('abierto', si); menuBtn.setAttribute('aria-expanded', si); };
-  menuBtn.addEventListener('click', () => abrir(!menu.classList.contains('abierto')));
-  menu.addEventListener('click', e => { if (e.target.closest('a')) abrir(false); });
+  new ResizeObserver(() => {
+    const ratio = Math.min(devicePixelRatio, 2);
+    canvas.width = Math.round(canvas.clientWidth * ratio);
+    canvas.height = Math.round(canvas.clientHeight * ratio);
+    draw();
+    canvas.parentElement.classList.add('activa');
+    pause.hidden = false;
+  }).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncMotion();
+  }).observe(canvas);
+  reduced.addEventListener('change', () => { paused = reduced.matches; syncMotion(); });
+  document.addEventListener('visibilitychange', syncMotion);
+  pause.addEventListener('click', () => { paused = !paused; syncMotion(); });
+  syncMotion();
 })();
