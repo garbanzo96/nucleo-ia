@@ -57,6 +57,16 @@ class MesaTest(unittest.TestCase):
         self.assertEqual(db.tablas['historias'], [])
 
 
+    def test_una_lista_de_la_ia_no_corta_la_corrida(self):
+        db = DbFalsa()
+        mesa = {'historias': [{'notas': ['n0'], 'titulo': 'La UE multa a X'}, {'notas': ['n1'], 'titulo': 'Otra historia'}]}
+        # La mesa reintenta; la fusión y las fichas se omiten sin perder las historias.
+        respuestas = [{'resultado': r} for r in ([mesa], mesa, [['s0', 's1']], [{'id': 'h0'}])]
+        with mock.patch.object(ejecutar.sala_api, 'activa', return_value=True), mock.patch.object(ejecutar.sala_api, 'llamar', side_effect=respuestas):
+            self.assertIn('2 historias', ejecutar.mesa_de_edicion(db))
+        with mock.patch.object(ejecutar.sala_api, 'activa', return_value=True), mock.patch.object(ejecutar.sala_api, 'llamar', return_value={'resultado': []}):
+            self.assertIn('0 notas', ejecutar.traducir_notas(db))
+
     def test_fusiona_historias_repetidas(self):
         db = DbFalsa()
         respuestas = [

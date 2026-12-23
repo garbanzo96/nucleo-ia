@@ -43,9 +43,10 @@ class Supabase:
             result.extend(batch)
             if len(batch)<1000: return result
             offset+=len(batch)
-    def insert(self, table, rows, ignore=False):
+    # unica: columna que decide qué fila ya existe y se salta. Sin ella, PostgREST solo mira la clave primaria y rechaza el lote.
+    def insert(self, table, rows, unica=None):
         if not rows: return
-        self.request('POST', table, rows, 'resolution=ignore-duplicates,return=minimal' if ignore else 'return=minimal')
+        self.request('POST', f'{table}?on_conflict={unica}' if unica else table, rows, 'resolution=ignore-duplicates,return=minimal' if unica else 'return=minimal')
     def update(self, table, row_id, values):
         self.request('PATCH', table+'?id=eq.'+quote(str(row_id),safe=''), values, 'return=minimal')
 
@@ -124,7 +125,7 @@ def noticias(db, fuentes, seen, limit=0, desde=None, vistas_primarias=()):
         if value is not None: item['embedding']=value
     # PostgREST exige las mismas columnas en todo el lote: lo que no tiene vector va con null y se indexa después.
     for item in output: item.setdefault('embedding',None)
-    for start in range(0,len(output),100): db.insert('candidatos',output[start:start+100],True)
+    for start in range(0,len(output),100): db.insert('candidatos',output[start:start+100],'url')
     return len(output),len(selected),fallos
 
 
@@ -158,7 +159,7 @@ def academicos(db, queries, expansion=(), ficha_modelo=None, minutos=15, reloj=t
     for work,value in zip(output,embeddings.vectores([w['titulo']+' '+(w.get('abstract') or '') for w in output])):
         if value is not None: work['embedding']=value  # sin vector queda para búsqueda textual
     for work in output: work.setdefault('embedding',None)
-    for start in range(0,len(output),100): db.insert('papers',output[start:start+100],True)
+    for start in range(0,len(output),100): db.insert('papers',output[start:start+100],'doi')
     return len(output),len(queries),fallos
 
 
@@ -305,7 +306,7 @@ def run(tipo, job_id=None, limite=0):
         detalle=[]
         if tipo in ('noticias','ambos'):
             catalog=json.loads(Path(__file__).with_name('fuentes.json').read_text())
-            db.insert('fuentes',[{k:f.get(k) for k in ('id','nombre','url','feed','tipo')} for f in catalog],True)
+            db.insert('fuentes',[{k:f.get(k) for k in ('id','nombre','url','feed','tipo')} for f in catalog],'id')
             fuentes=db.rows('fuentes'); vistos=db.rows('candidatos','url,fuente_primaria,titulo,resumen,estado,creado_en'); seen=[c['url'] for c in vistos]
             trabajos=db.rows('trabajos','tipo,estado,terminado_en'); fechas=[fecha_parseada(t.get('terminado_en')) for t in trabajos if t.get('estado')=='completado' and t.get('tipo') in ('noticias','ambos')]
             desde=max((f for f in fechas if f),default=None)

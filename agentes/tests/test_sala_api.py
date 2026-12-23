@@ -17,9 +17,10 @@ class SalaApiTest(unittest.TestCase):
         api = sala_api.SalaApi()
         with mock.patch.object(sala_api, 'llamar', return_value=None) as llamar:
             api.update('trabajos', 'abc', {'estado': 'en_curso'})
-            api.insert('candidatos', [{'url': 'u'}], True)
+            api.insert('candidatos', [{'url': 'u'}], 'url')
             api.insert('candidatos', [])
         self.assertEqual(llamar.call_args_list[0].args[0]['path'], 'trabajos?id=eq.abc')
+        self.assertEqual(llamar.call_args_list[1].args[0]['path'], 'candidatos?on_conflict=url')
         self.assertEqual(llamar.call_args_list[1].args[0]['prefer'], 'resolution=ignore-duplicates,return=minimal')
         self.assertEqual(llamar.call_count, 2)
 

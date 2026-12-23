@@ -1,12 +1,12 @@
 import unittest
 from unittest.mock import patch
 from datetime import datetime, timezone
-from ejecutar import fecha_parseada, noticias, academicos, texto, cerrar_colgados, run
+from ejecutar import fecha_parseada, noticias, academicos, texto, cerrar_colgados, run, Supabase
 from nucleo import es_primaria
 
 class DB:
     def __init__(self): self.insertadas=[]
-    def insert(self, table, rows, ignore=False): self.insertadas.extend(rows)
+    def insert(self, table, rows, unica=None): self.insertadas.extend(rows); self.unica=unica
     def rows(self, table, select='*'): return [{'doi':'10.1/visto'}]
 
 class Ejecucion(unittest.TestCase):
@@ -32,7 +32,7 @@ class Ejecucion(unittest.TestCase):
             def rows(self, table, select='*'):
                 return {'fuentes':[{'id':'a','peso':1}],'trabajos':self.trabajos,
                         'candidatos':[{'url':google,'estado':'nuevo'},{'url':'https://test.cl/descartada','estado':'descartado'}]}.get(table,[])
-            def insert(self, table, rows, ignore=False):
+            def insert(self, table, rows, unica=None):
                 if table=='candidatos': self.insertadas.extend(rows)
             def update(self,*_): pass
         notas={'https://test.cl/solo-dia':'2026-12-22','https://test.cl/durante-la-corrida':'2026-12-22T10:03:00Z','https://test.cl/fuente-caida':'2026-12-21T15:00:00Z',
@@ -52,6 +52,7 @@ class Ejecucion(unittest.TestCase):
         with patch('ejecutar.academico.buscar',return_value=works), patch('ejecutar.academico.buscar_semantic_scholar',return_value=works), patch('ejecutar.academico.buscar_crossref',return_value=[]), patch('ejecutar.academico.buscar_pubmed',return_value=[]), patch('ejecutar.academico.buscar_arxiv',return_value=[]), patch('ejecutar.radar.disponible',side_effect=lambda u:'caido' not in u), patch('ejecutar.academico.texto_europepmc',return_value=(None,None,None)), patch('ejecutar.academico.abstract_semantic_scholar',return_value=None):
             count,total,failed=academicos(db,['IA'])
         self.assertEqual((count,total,failed),(1,1,0)); self.assertEqual(db.insertadas[0]['titulo'],'Nuevo')
+        self.assertEqual(db.unica,'doi')  # otra corrida pudo guardar el mismo paper mientras esta revisaba
         self.assertEqual((db.insertadas[0]['hallazgo'],db.insertadas[0]['texto_fuente']),('no consta','sin texto accesible'))
 
     def test_academico_respeta_el_tope_de_tiempo(self):
@@ -59,6 +60,12 @@ class Ejecucion(unittest.TestCase):
         with patch('ejecutar.academico.buscar',return_value=works), patch('ejecutar.academico.buscar_semantic_scholar',return_value=[]), patch('ejecutar.academico.buscar_crossref',return_value=[]), patch('ejecutar.academico.buscar_pubmed',return_value=[]), patch('ejecutar.academico.buscar_arxiv',return_value=[]), patch('ejecutar.radar.disponible',return_value=True) as disp:
             count,_,_=academicos(db,['IA'],reloj=lambda:next(tiempos))
         self.assertEqual(count,0); disp.assert_not_called()
+
+    def test_insertar_salta_lo_ya_guardado_por_su_columna_unica(self):
+        db=Supabase('https://prueba.test','x')
+        with patch.object(db,'request') as pedir:
+            db.insert('papers',[{'doi':'10.1/a'}],'doi'); db.insert('papers',[{'doi':'10.1/a'}])
+        self.assertEqual([(c.args[1],c.args[3]) for c in pedir.call_args_list],[('papers?on_conflict=doi','resolution=ignore-duplicates,return=minimal'),('papers','return=minimal')])
 
     def test_cierra_corridas_colgadas_sin_tocar_las_vigentes(self):
         vieja,nueva='2026-01-01T00:00:00+00:00',datetime.now(timezone.utc).isoformat()
