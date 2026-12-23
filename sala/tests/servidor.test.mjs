@@ -40,3 +40,21 @@ test('el sitio público responde sin contraseña',async()=>{
  for(const ruta of ['/no-existe','/.git/config','/%2e%2e/%2e%2e/etc/passwd'])assert.equal((await pedir(ruta)).status,404,ruta);
  assert.equal((await pedir('/%2Fnotas')).headers.location,'/notas/');
 });
+test('los alias redirigen al dominio canónico y conservan la ruta',async()=>{
+ for(const host of ['www.nucleo-ia.cl','web-production-fa22a038.up.railway.app']){
+  const r=await pedir('/notas/?a=1',{headers:{host}});assert.equal(r.status,301);assert.equal(r.headers.location,'https://nucleo-ia.cl/notas/?a=1');
+ }
+ // El healthcheck de Railway llega con este host y exige un 2xx.
+ assert.equal((await pedir('/',{headers:{host:'healthcheck.railway.app'}})).status,200);
+});
+test('CSS y JS se revalidan en minutos y con ETag',async()=>{
+ for(const ruta of ['/styles.css?v=5','/app.js']){
+  const r=await pedir(ruta);assert.equal(r.headers['cache-control'],'public, max-age=300',ruta);
+  assert.equal((await pedir(ruta,{headers:{'if-none-match':r.headers.etag}})).status,304,ruta);
+ }
+});
+test('cambiar X-Forwarded-For no evita el límite de intentos',async()=>{
+ const intento=i=>pedir('/sala/_acceso',{method:'POST',headers:{'x-real-ip':'203.0.113.9','x-forwarded-for':'198.51.100.'+i},body:'password=mala'});
+ for(let i=0;i<10;i++)assert.equal((await intento(i)).status,401);
+ assert.equal((await intento(10)).status,429);
+});
