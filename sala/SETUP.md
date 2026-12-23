@@ -55,24 +55,45 @@ read -rs "V?Clave de Gemini: " && npx -y supabase@2.40.7 secrets set GEMINI_API_
 - Token de GitHub: github.com/settings/personal-access-tokens/new, solo para `garbanzo96/nucleo-ia`, permiso Contents en lectura y escritura. Sirve para lanzar la investigación y publicar notas.
 - Clave de Gemini: aistudio.google.com → Get API key, en un proyecto sin facturación.
 
-GitHub no necesita secretos: el radar corre en GitHub Actions y se identifica ante la sala con un token firmado por GitHub (OIDC), que la función `radar_api` verifica.
+GitHub no necesita secretos en Actions: el radar corre en GitHub Actions y se identifica ante la sala con un token firmado por GitHub (OIDC), que la función `radar_api` verifica.
 
-## 5. Uso
+## 5. Activar la publicación en la web
+
+En este orden, desde `sala/`:
+
+1. Aplica las migraciones y despliega las funciones. La migración va primero: `publicar_web` lee una columna que ella crea.
+
+   ```sh
+   npx -y supabase@2.40.7 db push
+   npx -y supabase@2.40.7 functions deploy
+   ```
+
+2. Activa la publicación:
+
+   ```sh
+   npx -y supabase@2.40.7 secrets set ENABLE_WEB_PUBLICATION=true
+   ```
+
+3. En la sala, Configuración → Ajustes, comprueba que `cuenta_instagram` tenga la cuenta, por ejemplo `"@nucleo.ia_"`. Sin ella no se puede aprobar.
+4. Activa el despliegue automático en Railway o despliega a mano después de cada nota (ver `DESPLIEGUE.md`). Sin eso la nota queda en GitHub y no se ve en nucleo-ia.cl.
+
+## 6. Uso
 
 1. Radar → Investigar. En 5 a 15 minutos aparecen los temas, ordenados, con ángulo y gancho propuestos. También corre solo todos los días.
 2. Hacer borrador en el tema elegido: la sala redacta, ajusta la voz y verifica contra la fuente.
 3. Editor: revisar, subir imagen con su crédito, completar la lista de control, guardar y aprobar.
-4. Publicar en la web, y Descargar para subir los JPEG a Instagram a mano.
+4. Ver la nota web, aprobar y publicar. La pestaña Publicar avisa cuándo la nota queda visible en nucleo-ia.cl. Descargar entrega los JPEG para subirlos a Instagram a mano.
+5. Para corregir una nota publicada, ábrela en el Editor, guarda los cambios, apruébala y publica la corrección.
 
 Los prompts maestros se editan en Configuración → Prompts; cada cambio crea una versión nueva.
 
-## 6. Cambiar la contraseña
+## 7. Cambiar la contraseña
 
 Cuando alguien sale del Núcleo: Authentication → Users → el usuario de la sala → Reset password o cambio directo, y luego cierra sus sesiones. Comparte la nueva contraseña solo con quienes siguen.
 
 Si quieres revocar el acceso de la CLI en este Mac: `npx -y supabase@2.40.7 logout`.
 
-## 7. Instagram, más adelante
+## 8. Instagram, más adelante
 
 Hará falta una cuenta profesional y una aplicación de Meta con el permiso `instagram_business_content_publish`. La API acepta carruseles de hasta 20 JPEG en URL públicas y tiene un tope diario que se consulta en `content_publishing_limit`. Revisa la [documentación de Meta](https://developers.facebook.com/docs/instagram-platform/content-publishing/) antes de activarla. Esta fase no está activa.
 

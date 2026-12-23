@@ -21,6 +21,7 @@ test('las notas indexables escapan texto y mantienen referencia',()=>{
  assert(!html.includes('<script>'));assert(html.includes('&lt;script&gt;'));assert(html.includes('Autora A'));assert(html.includes('https://arxiv.org/abs/2401.12345'));
  assert(indiceNotas([{slug:'123',titulo:'<img>'}]).includes('&lt;img&gt;'));
  assert.throws(()=>paginaNota(p,{...fuente,autores:[]},'123'));
+ assert(!paginaNota({...p,credito_imagen:''},fuente,'123').includes('Crédito'));
 });
 
 test('cualquier edición de contenido o fuente cambia la huella aprobada',async()=>{
@@ -71,4 +72,14 @@ test('el índice vacío del repositorio y la versión del CSS coinciden con lo q
 test('una lámina sin título ni fuente no deja etiquetas vacías',()=>{
  const p=post();p.laminas[1]={...slide,titulo:'',fuente:''};p.credito_imagen='';const html=paginaNota(p,fuente,'123');
  assert(!/<(h3|p|small)><\//.test(html));assert(!html.includes('Crédito de imagen'));
+});
+
+test('una corrección conserva su lugar en el índice; una nota nueva no pisa a otra',async()=>{
+ const {entradaIndice}=await import('../_shared/publicacion.mjs'),index=[{slug:'b',titulo:'B'},{slug:'a',titulo:'A'}],con=(id,titulo,publicado_en)=>({id,publicado_en,descripcion:'Un\n resumen',laminas:[{titulo}]});
+ assert.deepEqual(entradaIndice(index,con('c','C')).map(n=>n.slug),['c','b','a']);
+ assert.deepEqual(entradaIndice(index,con('a','A corregida','2026-12-01T01:00:00Z')),[{slug:'b',titulo:'B'},{slug:'a',titulo:'A corregida',fecha:'2026-11-30',resumen:'Un resumen'}]);
+ assert.throws(()=>entradaIndice(index,con('a','Otra')),/Ya existe/);
+ const resumen=descripcion=>entradaIndice([],{...con('c','C'),descripcion})[0].resumen;
+ assert.equal(resumen('x'.repeat(220)),'x'.repeat(220));assert.equal(resumen('palabra '.repeat(40)),'palabra '.repeat(27).trim()+'…');assert.equal(resumen('x'.repeat(300)).length,220);
+ assert.match(paginaNota({...post(),revision:4},fuente,'a'),/lamina-01\.jpg\?v=4/);
 });

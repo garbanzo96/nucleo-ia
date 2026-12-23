@@ -112,10 +112,20 @@ export function paginaNota(post,fuente,slug){
       <h2>Fuente primaria</h2>
       <p>${esc(referencia)}</p>
       <a class="boton" href="${esc(fuente.url)}">Leer la fuente</a>
-      ${post.credito_imagen?`<p>Crédito de imagen: ${esc(post.credito_imagen)}</p>`:''}
+      ${post.credito_imagen?.trim()?`<p>Crédito de imagen: ${esc(post.credito_imagen)}</p>`:''}
     </aside>
   </div>
 </article>`});
+}
+// Hasta 220 caracteres contando «…», sin partir palabras.
+const resumir=s=>{const t=s.replace(/\s+/g,' ').trim();return t.length<=220?t:t.slice(0,220).replace(/\s+\S*$/,'').slice(0,219)+'…'};
+// Una corrección reemplaza su entrada sin moverla; una nota nueva entra primera. Una nota nueva con un id que ya existe es un error.
+export function entradaIndice(index,post){
+  const fecha=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(post.publicado_en?new Date(post.publicado_en):new Date());
+  const nota={slug:post.id,titulo:post.laminas[0].titulo,fecha,resumen:resumir(post.descripcion)},i=index.findIndex(n=>n.slug===post.id);
+  if(i<0)return [nota,...index];
+  if(!post.publicado_en)throw Error('Ya existe una nota con este identificador');
+  return index.with(i,nota);
 }
 export function indiceNotas(items){
   const fecha=f=>new Intl.DateTimeFormat('es-CL',{dateStyle:'long',timeZone:'UTC'}).format(new Date(f));

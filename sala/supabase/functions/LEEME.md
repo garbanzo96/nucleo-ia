@@ -14,16 +14,22 @@ La migración y las funciones no han sido probadas con Supabase, Deno, Gemini, C
 
 El corrector recibe hasta diez posts aprobados o publicados y sus correcciones como ejemplos. Queda pendiente ampliar las fuentes primarias admitidas y probar el comportamiento real del modelo. Las pruebas automáticas cubren reglas puras; no verifican que el modelo interprete correctamente la evidencia ni que el despliegue funcione.
 
-## Guardado, aprobación y web: implementación sin activar
+## Guardado, aprobación y web
 
-Aplicar en orden las migraciones `202611180002_fecha_publicacion.sql` y `202611180003_publicaciones_protegidas.sql` después de la inicial. El servidor exige sesión de miembro; los permisos directos de escritura en `posts` siguen retirados. `guardar_post` acepta los campos del borrador, fuente primaria y, para una edición, `id` y `revision`. La edición invalida cualquier aprobación anterior.
+El servidor exige sesión de miembro; los permisos directos de escritura en `posts` siguen retirados. `guardar_post` acepta los campos del borrador, fuente primaria y, para una edición, `id` y `revision`. La edición invalida cualquier aprobación anterior. También se puede guardar sobre una nota publicada: eso abre su corrección.
 
-`aprobar_post` recibe `{id, revision, nombre, imagenes}`. Cada imagen es un JPEG en base64, con un máximo de 2 MB por imagen y 9 MB en total. La cantidad debe coincidir con las láminas. Se debe guardar primero el checklist completo y el crédito. La aprobación registra las huellas del contenido, fuente y JPEG y guarda los JPEG en el bucket privado. El control comprueba cabecera y dimensiones y decodifica el JPEG completo. No detecta texto incrustado. Una persona debe comprobar los JPEG, incluyendo que no queden marcadores visibles.
+`aprobar_post` recibe `{id, revision, nombre, imagenes}`. Cada imagen es un JPEG en base64, con un máximo de 2 MB por imagen y 9 MB en total. La cantidad debe coincidir con las láminas. Se debe guardar primero el checklist completo. Con `solo_vista: true` no aprueba: valida el texto y devuelve el HTML de la nota para la vista previa. La aprobación registra las huellas del contenido, fuente y JPEG y guarda los JPEG en el bucket privado. El control comprueba cabecera y dimensiones y decodifica el JPEG completo. No detecta texto incrustado. Una persona debe comprobar los JPEG, incluyendo que no queden marcadores visibles.
 
 `publicar_web` recibe `{id, revision}`. Solo opera cuando `ENABLE_WEB_PUBLICATION=true` y existe `GITHUB_PUBLICAR_TOKEN` como secreto de Supabase con permisos fine-grained de lectura y escritura de contenido en el repositorio indicado. No habilitarlo hasta completar las pruebas de integración. Toma un bloqueo global, vuelve a validar fuente y checklist, comprueba las huellas y crea un commit que incluye una página indexable, `nota.json`, las láminas y el índice de notas. No fuerza el avance de `main`.
 
-La escritura en GitHub y el cambio de estado en la base son operaciones separadas. Si falla el intento de actualizar la referencia de GitHub o confirmar la base, el resultado podría ser ambiguo: el post queda en `publicando` y el bloqueo permanece tomado. Antes de reintentar, una persona con acceso administrativo debe revisar el head del repositorio y confirmar si existe la nota correspondiente; solo después debe reconciliar el estado usando la operación administrativa de recuperación. No liberar el bloqueo automáticamente ante esa situación.
+El estado `publicado` significa que el commit está en `main`, no que la nota se vea en nucleo-ia.cl: eso depende del despliegue del sitio. `publicar_web` con `{id, comprobar: true}` lo pregunta al sitio público y responde `en_linea` solo si sirve la página y esa misma revisión.
 
-Quedan pendientes las pruebas con una base y repositorio de prueba, manejo de errores de red, revisión visual de las imágenes y pruebas de integración de la interfaz. No se probó ni habilitó publicación real.
+### Correcciones
 
-Para aprobar, `config.cuenta_instagram` debe contener una cadena JSON como `"@cuenta"`; el valor inicial es `null`. La cuenta se guarda con la aprobación y un cambio posterior bloquea la publicación. La comprobación del crédito tiene dos partes: la casilla `credito_imagen` debe estar marcada y el campo de crédito debe contener texto. La cuenta debe aparecer correctamente en el JPEG revisado por la persona; eso aún no se verifica por lectura de imagen.
+Una nota publicada se corrige abriéndola en el editor. Al guardar vuelve a `borrador` con una revisión nueva y hay que aprobarla y publicarla otra vez; mientras tanto el sitio conserva la versión anterior. La corrección reemplaza la nota en la misma dirección, conserva `publicado_en` y su lugar en el índice, y borra las láminas que sobran. No se le exige rotación de formato ni de gancho. Las versiones anteriores quedan en el historial de git.
+
+### Publicación a medias
+
+La escritura en GitHub y el cambio de estado en la base son operaciones separadas. Si GitHub rechaza el cambio (HTTP 4xx), el post vuelve a `aprobado`. Si la respuesta se pierde o la función se corta, el post queda en `publicando` y el bloqueo sigue tomado. Pasados 10 minutos, el mismo `{id, comprobar: true}` (botón Comprobar en el sitio) lee la nota en `main`: si está esa revisión, cierra como `publicado`; si no, devuelve el post a `aprobado`. Si GitHub no responde, no cambia nada.
+
+Para aprobar, `config.cuenta_instagram` debe contener una cadena JSON como `"@cuenta"`; La cuenta se guarda con la aprobación y un cambio posterior bloquea la publicación. El crédito de la foto es opcional; si está vacío, la nota no muestra esa línea. La cuenta debe aparecer correctamente en el JPEG revisado por la persona; eso aún no se verifica por lectura de imagen.
