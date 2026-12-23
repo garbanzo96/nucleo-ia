@@ -8,7 +8,9 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
 
 ## Publicar
 
-**Hoy fusionar en `main` no actualiza el sitio.** El servicio no tiene disparador de GitHub, así que las notas que publica la sala tampoco llegan solas. Mientras siga así, después de cada cambio en `main`:
+Cada commit en `main`, incluidas las notas que publica la sala, se despliega solo cuando pasan las pruebas: lo pide el trabajo `desplegar` de `.github/workflows/pruebas.yml`. Si las pruebas fallan, el sitio conserva la versión anterior. Que `desplegar` termine bien significa que Railway aceptó el pedido, no que el sitio ya cambió: eso lo dice `./verificar.sh`.
+
+Para desplegar a mano:
 
 - En Railway, abre el servicio `web`, presiona `Cmd + K` y elige **Deploy Latest Commit**. *(Según la documentación de Railway; no probado aquí.)*
 - O por terminal, con el SHA completo del commit. *(Es la llamada con que se desplegó el sitio el 22-12-2026.)*
@@ -17,11 +19,11 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
   railway api 'mutation { serviceInstanceDeployV2(serviceId: "01d8f755-58e5-46ea-9615-ff1717062698", environmentId: "a1020245-6b60-4a94-8621-4ee7c26fd26e", commitSha: "SHA") }'
   ```
 
-### Activar el despliegue automático (una sola vez, pendiente)
+### El token del despliegue
 
-1. En Railway: `web` → Settings → Source. Elige la rama `main` y activa el despliegue automático (**Enable**).
-2. Si no deja, falta el permiso en GitHub: garbanzo96, dueño del repositorio, instala la [app de Railway](https://github.com/apps/railway-app/installations/new) solo para `nucleo-ia`. Luego se repite el paso 1.
-3. Comprueba con un commit de garbanzo96 y con una nota publicada desde la sala que aparezca un despliegue nuevo sin intervenir. Después borra de este archivo el aviso de arriba.
+`desplegar` usa el secreto `RAILWAY_TOKEN` del repositorio en GitHub. Es un token del proyecto `nucleo-ia` limitado a `production`, llamado `github-actions-despliegue`. Permite desplegar y leer las variables de ese entorno, incluida `SALA_PASSWORD`: no lo uses en otros trabajos. Para cambiarlo, en Railway: proyecto → Settings → Tokens; crea uno nuevo, reemplaza el secreto en GitHub y borra el anterior.
+
+Si más adelante se activa el despliegue automático propio de Railway, quita `desplegar`, el secreto y el token: con ambos, cada commit se desplegaría dos veces.
 
 ### Ajustes que viven en Railway
 

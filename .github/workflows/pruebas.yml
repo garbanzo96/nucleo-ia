@@ -5,6 +5,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+# En orden y de a una por rama: un commit viejo no puede desplegarse después de uno nuevo.
+concurrency:
+  group: pruebas-${{ github.ref }}
 jobs:
   pruebas:
     runs-on: ubuntu-24.04
@@ -33,3 +36,20 @@ jobs:
         run: NODE_PATH="$RUNNER_TEMP/deps/node_modules" PGLITE_DIR="$RUNNER_TEMP/deps" node --test '**/*.test.{mjs,cjs}'
       - name: Deno
         run: deno test --node-modules-dir=none --no-lock --allow-env '**/*.test.ts'
+  # RAILWAY_TOKEN es un token del proyecto nucleo-ia, limitado a production (ver DESPLIEGUE.md).
+  desplegar:
+    needs: pruebas
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pedir a Railway que despliegue este commit
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          respuesta=$(curl -sS -m 60 https://backboard.railway.com/graphql/v2 \
+            -H "Project-Access-Token: $RAILWAY_TOKEN" -H 'Content-Type: application/json' \
+            -d '{"query":"mutation { serviceInstanceDeployV2(serviceId: \"01d8f755-58e5-46ea-9615-ff1717062698\", environmentId: \"a1020245-6b60-4a94-8621-4ee7c26fd26e\", commitSha: \"'"$GITHUB_SHA"'\") }"}')
+          echo "$respuesta"
+          # Railway informa los errores con HTTP 200: solo hay despliegue si viene su id.
+          jq -e '.data.serviceInstanceDeployV2' <<< "$respuesta" > /dev/null

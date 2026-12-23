@@ -75,7 +75,7 @@ En este orden, desde `sala/`:
    ```
 
 3. Entra a la sala y comprueba que el botón Publicar en la web funcione con una nota de prueba.
-4. Activa el despliegue automático en Railway o despliega a mano después de cada nota (ver `DESPLIEGUE.md`). Sin eso la nota queda en GitHub y no se ve en nucleo-ia.cl.
+4. Comprueba que la nota de prueba llegue a nucleo-ia.cl: el commit se despliega solo si pasan las pruebas (ver `DESPLIEGUE.md`).
 
 ## 6. Uso
 
