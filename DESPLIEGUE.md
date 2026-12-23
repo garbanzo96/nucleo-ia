@@ -23,9 +23,9 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
 2. Si no deja, falta el permiso en GitHub: garbanzo96, dueño del repositorio, instala la [app de Railway](https://github.com/apps/railway-app/installations/new) solo para `nucleo-ia`. Luego se repite el paso 1.
 3. Comprueba con un commit de garbanzo96 y con una nota publicada desde la sala que aparezca un despliegue nuevo sin intervenir. Después borra de este archivo el aviso de arriba.
 
-### Ajustes que viven en Railway (pendiente)
+### Ajustes que viven en Railway
 
-En `web` → Settings → Deploy, configura el healthcheck HTTP con la ruta `/`. Sin él, Railway reemplaza la versión anterior sin comprobar que la nueva responda. No se configura en el repositorio: Railway deja de leer `railway.json` el 01-01-2027, y los reintentos que pedía ese archivo (3) no coincidían con los del servicio (10).
+En `web` → Settings → Deploy está activo el healthcheck HTTP con la ruta `/`. Sin él, Railway reemplaza la versión anterior sin comprobar que la nueva responda. No se configura en el repositorio: Railway deja de leer `railway.json` el 01-01-2027, y los reintentos que pedía ese archivo (3) no coincidían con los del servicio (10).
 
 La contraseña de la sala es la variable `SALA_PASSWORD`. Sin ella, `/sala/` responde 503 y el resto del sitio funciona.
 
