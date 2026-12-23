@@ -44,7 +44,8 @@ nav {position: sticky; top: var(--barra); align-self: start; display: flex; flex
 nav button {border-color: transparent; background: transparent; color: var(--gris); text-align: left}
 nav button.active {background: var(--activo); color: white; font-weight: 700}
 main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px; border-left: 1px solid var(--borde)}
-.heading {display: flex; justify-content: space-between; align-items: flex-start; gap: 20px 40px; margin-bottom: 32px}
+.heading {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 40px; margin-bottom: 32px}
+.heading > div:first-child {flex: 1 1 320px}
 .heading p {max-width: 64ch; margin-top: 10px; font: 17px/1.55 var(--serif)}
 .heading .actions {flex: none}
 .actions,.toolbar {display: flex; align-items: center; gap: 8px; flex-wrap: wrap}
@@ -54,7 +55,8 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 
 /* Listas y fichas */
 .split {display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 40px}
-.list {display: grid; gap: 12px}
+/* minmax(0,…): sin él, la columna crece hasta la palabra más larga y la caja corta el texto */
+.list {display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere}
 .item,.empty,.panel-ia {padding: 20px; border: 1px solid var(--borde); border-radius: var(--radio-caja); background: var(--panel)}
 .item h3 {margin-bottom: 8px}
 .item p {margin: 8px 0}
@@ -79,8 +81,8 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .fila > summary::-webkit-details-marker {display: none}
 .fila > summary:hover,.fila[open] > summary {background: rgba(0,181,232,.07)}
 .fila > summary:focus-visible {outline-offset: -4px}
-.fila-titulo {flex: 1; font-size: 17px; font-weight: 700; line-height: 1.35}
-.fila-meta {flex: none; color: var(--gris); font-size: 14px; white-space: nowrap}
+.fila-titulo {flex: 1; min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.35}
+.fila-meta {flex: none; max-width: 35%; color: var(--gris); font-size: 14px; text-align: right}
 .fila-meta b {color: var(--cian)}
 .fila-cuerpo {padding: 4px 20px 20px}
 .fila-cuerpo p {max-width: 68ch; margin: 10px 0; color: var(--lectura); font: 17px/1.55 var(--serif)}
@@ -150,7 +152,7 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .fuentes-ventana li:last-child {border-bottom: 0}
 .fuentes-ventana li span {color: var(--gris)}
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   :root {--barra: 64px}
   html {scroll-padding: calc(var(--barra) + 72px) 0 112px}
   .top {padding: 0 16px}
@@ -169,7 +171,8 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
   .vistas {width: 100%}
   .vistas button {flex: 1; padding-inline: 8px}
   .radar-barra select {width: 100%}
-  .fila > summary {flex-direction: column; gap: 4px; padding-inline: 16px}
+  .fila > summary {flex-direction: column; align-items: stretch; gap: 4px; padding-inline: 16px}
+  .fila-meta {max-width: none; text-align: left}
   .fila-cuerpo {padding-inline: 16px}
   .campos > button {justify-self: stretch}
   /* La lámina se achica para verla junto al título y el texto que se están escribiendo */
@@ -186,7 +189,16 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
   #guardar-post {flex: 1}
   #notice:not(:empty) {bottom: 112px}
 }
-@media (max-width: 480px) {.pareja {grid-template-columns: minmax(0, 1fr)}}
+@media (max-width: 480px) {
+  .pareja {grid-template-columns: minmax(0, 1fr)}
+  /* Las cuatro secciones caben sin deslizar */
+  nav {justify-content: space-between; padding-inline: 4px}
+  nav button {padding-inline: 8px; font-size: 15px}
+  #radar .heading .actions {flex-wrap: nowrap}
+  #radar-tipo {flex: 1; min-width: 0}
+  .vistas button {font-size: 15px}
+}
+@media (max-width: 350px) {nav button {padding-inline: 5px; font-size: 14px}}
 
 /* Lámina de 1080 × 1350 que se exporta como JPEG: un cambio aquí cambia las imágenes publicadas. Va al final para que nada de la interfaz la altere. */
 .preview-wrap{position:relative;width:100%;overflow:hidden;background:#0b1725}
