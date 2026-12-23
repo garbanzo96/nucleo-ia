@@ -309,6 +309,9 @@ def run(tipo, job_id=None, limite=0):
             fuentes=db.rows('fuentes'); vistos=db.rows('candidatos','url,fuente_primaria,titulo,resumen,estado,creado_en'); seen=[c['url'] for c in vistos]
             trabajos=db.rows('trabajos','tipo,estado,terminado_en'); fechas=[fecha_parseada(t.get('terminado_en')) for t in trabajos if t.get('estado')=='completado' and t.get('tipo') in ('noticias','ambos')]
             desde=max((f for f in fechas if f),default=None)
+            # 3 días antes de la última corrida: recupera notas fechadas solo con el día, publicadas durante la corrida o de fuentes caídas; las ya vistas salen por enlace.
+            # shortcut: una fuente caída más de 3 días seguidos pierde lo anterior; si pasa, guardar la última lectura por fuente.
+            if desde: desde-=timedelta(days=3)
             count,total,failed=noticias(db,fuentes,seen,limite,desde,[c['fuente_primaria'] for c in vistos if c.get('fuente_primaria')])
             if total and failed==total: raise RuntimeError('No se pudo consultar ninguna fuente de noticias.')
             detalle.append(f'Noticias: {count} temas nuevos; {failed} de {total} fuentes no respondieron.')
