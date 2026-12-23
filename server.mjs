@@ -145,7 +145,7 @@ function escapeHtml(s) {
 
 function renderGatePage({ next = '/sala/', error = '' } = {}) {
   const safeNext = escapeHtml(sanitizeNext(next));
-  const errHtml = error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : '';
+  const errHtml = error ? `<p role="alert">${escapeHtml(error)}</p>` : '';
   return `<!doctype html>
 <html lang="es-CL">
 <head>
@@ -153,68 +153,19 @@ function renderGatePage({ next = '/sala/', error = '' } = {}) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Acceso · Sala · Núcleo IA</title>
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100svh;
-    display: grid;
-    place-items: center;
-    padding: 1.5rem;
-    background: #0a0a0a;
-    color: #f5f5f5;
-    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-  }
-  main {
-    width: 100%;
-    max-width: 380px;
-    background: #141414;
-    border: 1px solid #262626;
-    border-radius: 14px;
-    padding: 2rem;
-  }
-  img { height: 28px; width: auto; display: block; margin-bottom: 1.5rem; filter: invert(1); }
-  h1 { font-size: 1.25rem; margin: 0 0 0.4rem; font-weight: 600; }
-  p.sub { margin: 0 0 1.4rem; font-size: 0.9rem; color: #a3a3a3; line-height: 1.45; }
-  label { display: block; font-size: 0.85rem; color: #d4d4d4; margin-bottom: 0.45rem; }
-  input[type="password"] {
-    width: 100%;
-    padding: 0.7rem 0.85rem;
-    font-size: 1rem;
-    border-radius: 8px;
-    border: 1px solid #333;
-    background: #0a0a0a;
-    color: #fff;
-    outline: none;
-  }
-  input[type="password"]:focus { border-color: #fff; }
-  button {
-    width: 100%;
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    border: 0;
-    border-radius: 8px;
-    background: #fff;
-    color: #000;
-    cursor: pointer;
-  }
-  button:hover { background: #e5e5e5; }
-  .err { margin: 0.9rem 0 0; font-size: 0.88rem; color: #f87171; }
-</style>
+<link rel="icon" type="image/png" href="/assets/icono-48.png">
+<link rel="stylesheet" href="/base.css?v=6">
 </head>
-<body>
-<main>
-  <img src="/assets/logo.svg" alt="Núcleo IA">
+<body class="acceso">
+<main class="acceso-caja">
+  <a href="https://nucleo-ia.cl/"><img class="logo" src="/assets/logo.svg" alt="Volver al sitio de Núcleo IA"></a>
   <h1>Sala de redacción</h1>
-  <p class="sub">Ingresa la contraseña para acceder.</p>
+  <p>Escribe la contraseña compartida para entrar.</p>
   <form method="post" action="/sala/_acceso">
     <input type="hidden" name="next" value="${safeNext}">
     <label for="pw">Contraseña</label>
     <input id="pw" name="password" type="password" required autofocus autocomplete="current-password">
-    <button type="submit">Entrar</button>
+    <button type="submit" class="primary">Entrar</button>
     ${errHtml}
   </form>
 </main>
