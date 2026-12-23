@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
 import {validarPost,validarCuenta,validarChecklist,leerJpeg,leerJpegCompleto,sha256,huellaPost,huellaFuente,paginaNota,indiceNotas} from '../_shared/publicacion.mjs';
 const fuente={titulo:'Análisis de un modelo',resumen:'El estudio incluye 20 personas y reconoce límites.',url:'https://arxiv.org/abs/2401.12345',autores:['Autora A'],fecha:'2026-01-01',doi:null};
 const slide={titulo:'Un resultado',cuerpo:'El estudio incluye 20 personas.',fuente:'arXiv',alt:'Un resultado sobre 20 personas'};
@@ -58,4 +58,17 @@ test('un cliente anterior conserva el fondo omitido y puede quitarlo explícitam
  const actual={imagen_privada:'fondos/11111111-1111-4111-8111-111111111111.png',encuadre:32,oscurecimiento:44};
  assert.deepEqual(preservarFondo({},actual),actual);
  assert.equal(preservarFondo({imagen_privada:null},actual).imagen_privada,null);
+});
+
+test('el índice vacío del repositorio y la versión del CSS coinciden con lo que genera la publicación',async()=>{
+ const leer=f=>readFile(new URL('../../../../'+f,import.meta.url),'utf8');
+ assert.equal(await leer('notas/index.html'),indiceNotas(JSON.parse(await leer('notas/index.json'))));
+ const enlaces=html=>html.match(/(?:base\.css|styles\.css|app\.js)\?v=\d+/g).join();
+ const nota=enlaces(paginaNota(post(),fuente,'123'));
+ for(const f of ['index.html','en/index.html','notas/index.html'])assert.equal(enlaces(await leer(f)),nota,f);
+});
+
+test('una lámina sin título ni fuente no deja etiquetas vacías',()=>{
+ const p=post();p.laminas[1]={...slide,titulo:'',fuente:''};p.credito_imagen='';const html=paginaNota(p,fuente,'123');
+ assert(!/<(h3|p|small)><\//.test(html));assert(!html.includes('Crédito de imagen'));
 });

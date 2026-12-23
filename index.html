@@ -18,8 +18,9 @@
 <link rel="icon" type="image/png" href="assets/icono-48.png">
 <link rel="apple-touch-icon" href="assets/icono-180.png">
 <link rel="preload" as="font" type="font/woff" href="assets/fonts/Inter-700.woff" crossorigin>
-<link rel="stylesheet" href="styles.css?v=5">
-<script src="app.js?v=5" defer></script>
+<link rel="stylesheet" href="base.css?v=6">
+<link rel="stylesheet" href="styles.css?v=6">
+<script src="app.js?v=6" defer></script>
 </head>
 <body id="inicio">
 <a class="salto" href="#contenido">Saltar al contenido</a>
@@ -27,6 +28,7 @@
   <div class="contenedor fila">
     <a class="marca" href="#inicio"><img src="assets/logo.svg" alt="Núcleo IA" width="879" height="166"></a>
     <nav id="menu" aria-label="Principal">
+      <a href="notas/">Notas</a>
       <a href="#proyecto">Pruebas</a>
       <a href="#metodo">Método</a>
       <a href="#avances">Avances</a>
@@ -34,14 +36,14 @@
       <a class="mobile-contact" href="#contacto">Contacto</a>
     </nav>
     <div class="idiomas"><span aria-current="page">ES</span><a href="en/" hreflang="en" lang="en" aria-label="English">EN</a></div>
-    <a class="contacto" href="#contacto">Contacto<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+    <a class="contacto" href="#contacto">Contacto</a>
     <button type="button" class="menu-btn" aria-controls="menu" aria-expanded="false" hidden>Menú</button>
   </div>
 </header>
 <main id="contenido">
   <section class="portada contenedor">
     <div class="intro">
-      <h1>Seguridad de IA<br><span>en español.</span></h1>
+      <h1>Seguridad de IA<br>en español.</h1>
       <p>Somos once investigadores en Santiago de Chile. Diseñamos pruebas para que las organizaciones de América Latina sepan qué decisiones pueden delegar en una IA y cuándo intervenir.</p>
       <div class="acciones">
         <a class="boton" href="#proyecto">Probar un caso<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
@@ -54,6 +56,10 @@
         <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>
       </button>
     </div>
+  </section>
+  <section id="notas" class="contenedor seccion" hidden>
+    <div class="encabezado"><h2>Últimas notas</h2><a class="enlace" href="notas/">Ver todas las notas</a></div>
+    <ul class="titulares"></ul>
   </section>
   <section id="proyecto" class="contenedor seccion columnas">
     <div>

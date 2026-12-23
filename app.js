@@ -26,21 +26,43 @@
     }
   });
   document.querySelector('.barra').addEventListener('focusout', e => {
-    if (!e.currentTarget.contains(e.relatedTarget)) openMenu(false);
+    // Safari no enfoca los enlaces al tocarlos: sin destino de foco, cerrar aquí anularía el toque.
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) openMenu(false);
   });
   function syncLinks() {
     const hash = location.hash;
     for (const a of document.querySelectorAll('[hreflang][lang]')) {
-      if (a.protocol === 'file:') a.setAttribute('href', en ? '../index.html' : 'en/index.html');
+      if (a.protocol === 'file:' && a.pathname.endsWith('/')) a.pathname += 'index.html';
       a.hash = document.getElementById(hash.slice(1)) ? hash : '';
     }
     for (const link of menu.children) {
+      if (!link.hash) continue;
       if (link.hash === hash) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
   }
   syncLinks();
   window.addEventListener('hashchange', syncLinks);
+
+  // La sala actualiza notas/index.json al publicar; la portada muestra las tres más recientes.
+  const notas = document.querySelector('#notas');
+  if (!notas) return;
+  const indice = notas.querySelector('a').href;
+  fetch(indice + 'index.json').then(r => r.ok ? r.json() : []).then(items => {
+    for (const n of items.slice(0, 3)) {
+      const li = document.createElement('li'), a = document.createElement('a');
+      const img = document.createElement('img'), h3 = document.createElement('h3');
+      a.href = indice + encodeURIComponent(n.slug) + '/';
+      img.src = a.href + 'lamina-01.jpg';
+      img.alt = '';
+      img.loading = 'lazy';
+      h3.textContent = n.titulo;
+      a.append(img, h3);
+      li.append(a);
+      notas.querySelector('ul').append(li);
+    }
+    notas.hidden = !items.length;
+  }).catch(() => {}); // Sin índice, la portada queda como estaba.
 
   // Las pautas y los tres casos también se leen sin JavaScript.
   const selector = document.querySelector('.selector');
