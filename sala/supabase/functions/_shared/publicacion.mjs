@@ -42,12 +42,80 @@ export async function sha256(data){const hash=await crypto.subtle.digest('SHA-25
 export async function huellaPost(p){return sha256(new TextEncoder().encode(JSON.stringify({formato:p.formato,tipo_gancho:p.tipo_gancho,laminas:p.laminas,descripcion:p.descripcion,credito_imagen:p.credito_imagen,checklist:p.checklist,fuente_primaria:p.fuente_primaria,imagen_privada:p.imagen_privada,encuadre:p.encuadre,oscurecimiento:p.oscurecimiento})))}
 export async function huellaFuente(f){return sha256(new TextEncoder().encode(JSON.stringify(f.tipo==='prensa'?{url:f.url,titulo:f.titulo}:f)))}
 export function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// Cabecera, pie y estilos de las notas: los mismos de la portada (index.html). Al subir la versión del CSS allá, súbela aquí.
+const VERSION=6;
+function pagina({titulo,descripcion,raiz,actual,cuerpo}){
+  return `<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(titulo)} · Núcleo IA</title>
+<meta name="description" content="${esc(descripcion.slice(0,160))}">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="${raiz}assets/icono-48.png">
+<link rel="stylesheet" href="${raiz}base.css?v=${VERSION}">
+<link rel="stylesheet" href="${raiz}styles.css?v=${VERSION}">
+<script src="${raiz}app.js?v=${VERSION}" defer></script>
+</head>
+<body>
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<header class="barra">
+  <div class="contenedor fila">
+    <a class="marca" href="${raiz}"><img src="${raiz}assets/logo.svg" alt="Núcleo IA" width="879" height="166"></a>
+    <nav id="menu" aria-label="Principal">
+      <a href="${raiz}notas/" aria-current="${actual}">Notas</a>
+      <a href="${raiz}#proyecto">Pruebas</a>
+      <a href="${raiz}#metodo">Método</a>
+      <a href="${raiz}#avances">Avances</a>
+      <a href="${raiz}#equipo">Equipo</a>
+      <a class="mobile-contact" href="${raiz}#contacto">Contacto</a>
+    </nav>
+    <div class="idiomas"><span aria-current="page">ES</span><a href="${raiz}en/" hreflang="en" lang="en" aria-label="English">EN</a></div>
+    <a class="contacto" href="${raiz}#contacto">Contacto</a>
+    <button type="button" class="menu-btn" aria-controls="menu" aria-expanded="false" hidden>Menú</button>
+  </div>
+</header>
+<main id="contenido">
+${cuerpo}
+</main>
+<footer class="contenedor">
+  <a class="marca" href="${raiz}"><img src="${raiz}assets/logo.svg" alt="Núcleo IA" width="879" height="166" loading="lazy"></a>
+  <p>© 2026 Núcleo IA · Santiago, Chile</p>
+  <a href="https://www.grupoenigma.cl/es/">ENIGMA <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+  <a href="${raiz}en/" hreflang="en" lang="en">English</a>
+</footer>
+</body>
+</html>
+`;
+}
 export function paginaNota(post,fuente,slug){
   // Una página oficial o de prensa puede no declarar fecha; se cita como «s. f.» en vez de inventarla.
   if(!fuente.autores?.length||(!/^\d{4}-\d\d-\d\d/.test(fuente.fecha||'')&&!['oficial','prensa'].includes(fuente.tipo)))throw Error('Faltan autores o fecha de la fuente');
   const referencia=`${fuente.autores.join(', ')}. ${fuente.titulo}. ${fuente.fecha?fuente.fecha.slice(0,4):'s. f.'}. ${fuente.origen||'arXiv'}. ${fuente.doi?'DOI: '+fuente.doi+'. ':''}${fuente.url}`;
-  const slides=post.laminas.map((l,i)=>`<figure><img src="./lamina-${String(i+1).padStart(2,'0')}.jpg?v=${post.revision||1}" alt="${esc(l.alt)}"><figcaption><h2>${esc(l.titulo)}</h2><p>${esc(l.cuerpo)}</p><small>${esc(l.fuente)}</small></figcaption></figure>`).join('');
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(post.laminas[0].titulo)} · Núcleo IA</title><meta name="description" content="${esc(post.descripcion.slice(0,160))}"><link rel="stylesheet" href="../../styles.css"><style>main{max-width:850px;margin:4rem auto;padding:0 1.5rem}figure{margin:2rem 0}figure img{max-width:540px}figcaption{padding:1rem 0}p{white-space:pre-wrap}small{color:#a8b5c7}</style></head><body><main><p><a href="../">Notas</a></p><h1>${esc(post.laminas[0].titulo)}</h1><p>${esc(post.descripcion)}</p>${slides}<h2>Fuente primaria</h2><p>${esc(referencia)}</p><p><a href="${esc(fuente.url)}">Leer la fuente ↗</a></p>${post.credito_imagen?.trim()?`<p>Crédito de imagen: ${esc(post.credito_imagen)}</p>`:''}</main></body></html>`;
+  const titulo=post.laminas[0].titulo;
+  const imagenes=post.laminas.map((l,i)=>`<img src="./lamina-${String(i+1).padStart(2,'0')}.jpg?v=${post.revision||1}" alt="${esc(l.alt)}" width="1080" height="1350"${i>2?' loading="lazy"':''}>`).join('\n    ');
+  const textos=post.laminas.map(l=>[l.titulo&&`<h3>${esc(l.titulo)}</h3>`,l.cuerpo&&`<p>${esc(l.cuerpo)}</p>`,l.fuente&&`<small>${esc(l.fuente)}</small>`].filter(Boolean).join('')).join('\n        ');
+  return pagina({titulo,descripcion:post.descripcion,raiz:'../../',actual:'true',cuerpo:`<article>
+  <header class="contenedor nota-titulo"><h1>${esc(titulo)}</h1></header>
+  <div class="laminas" role="region" aria-label="Láminas de la nota" tabindex="0">
+    ${imagenes}
+  </div>
+  <div class="contenedor nota-cuerpo">
+    <div class="nota-texto">
+      <p>${esc(post.descripcion)}</p>
+      <details><summary>Leer el texto de las láminas</summary>
+        ${textos}
+      </details>
+    </div>
+    <aside class="fuente">
+      <h2>Fuente primaria</h2>
+      <p>${esc(referencia)}</p>
+      <a class="boton" href="${esc(fuente.url)}">Leer la fuente</a>
+      ${post.credito_imagen?.trim()?`<p>Crédito de imagen: ${esc(post.credito_imagen)}</p>`:''}
+    </aside>
+  </div>
+</article>`});
 }
 // Hasta 220 caracteres contando «…», sin partir palabras.
 const resumir=s=>{const t=s.replace(/\s+/g,' ').trim();return t.length<=220?t:t.slice(0,220).replace(/\s+\S*$/,'').slice(0,219)+'…'};
@@ -60,8 +128,15 @@ export function entradaIndice(index,post){
   return index.with(i,nota);
 }
 export function indiceNotas(items){
-  const rows=items.map(n=>`<li><a href="./${esc(n.slug)}/">${esc(n.titulo)}</a></li>`).join('');
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notas · Núcleo IA</title><link rel="stylesheet" href="../styles.css"><style>main{max-width:850px;margin:4rem auto;padding:0 1.5rem}li{margin:1rem 0}</style></head><body><main><p><a href="../">Núcleo IA</a></p><h1>Notas</h1><ul>${rows}</ul></main></body></html>`;
+  const fecha=f=>new Intl.DateTimeFormat('es-CL',{dateStyle:'long',timeZone:'UTC'}).format(new Date(f));
+  const rows=items.map(n=>`<li><a href="./${esc(n.slug)}/"><img src="./${esc(n.slug)}/lamina-01.jpg" alt="" width="1080" height="1350" loading="lazy"><h2>${esc(n.titulo)}</h2><div>${n.resumen?`<p>${esc(n.resumen)}</p>`:''}${n.fecha?`<time datetime="${esc(n.fecha)}">${fecha(n.fecha)}</time>`:''}</div></a></li>`).join('\n    ');
+  const descripcion='Noticias y artículos académicos sobre IA, explicados a partir de su fuente. Una persona del equipo revisa y aprueba cada publicación.';
+  return pagina({titulo:'Notas',descripcion,raiz:'../',actual:'page',cuerpo:`<div class="contenedor indice">
+  <header class="nota-titulo"><h1>Notas</h1><p>${descripcion}</p></header>
+  ${rows?`<ul class="titulares">
+    ${rows}
+  </ul>`:`<div class="vacio"><p>Aún no hay notas publicadas. Mientras tanto, puedes probar los casos con que evaluamos los permisos de un agente de IA.</p><a class="boton" href="../#proyecto">Probar un caso</a></div>`}
+</div>`});
 }
 
 // Decodificación estricta: una cabecera válida no demuestra que el JPEG esté completo.

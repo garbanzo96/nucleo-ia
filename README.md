@@ -12,13 +12,16 @@ Desde la raíz del repositorio ejecuta `python3 -m http.server 4173 --bind 127.0
 
 - Edita `index.html` y `en/index.html` en paralelo. Conserva los identificadores de sección para los enlaces entre idiomas.
 - Al modificar los casos, actualiza también `assets/casos.json`. Las pautas y los perfiles se pueden leer sin JavaScript.
-- Ambas páginas comparten `styles.css`, `app.js` y `assets/`. No requieren compilación ni conexión a servicios de IA.
+- Ambas páginas comparten `base.css`, `styles.css`, `app.js` y `assets/`. No requieren compilación ni conexión a servicios de IA.
+- `base.css` tiene las tipografías, los colores y los tamaños comunes de todo el sitio. `styles.css` agrega la portada y las notas.
+- Si cambias esos archivos, sube su número de versión (`?v=6`) en `index.html`, `en/index.html` y `VERSION` de `sala/supabase/functions/_shared/publicacion.mjs`. Una prueba avisa si no coinciden.
 - El sitio se sirve desde Railway. [DESPLIEGUE.md](DESPLIEGUE.md) explica cómo publicar, verificar y revertir.
 - GitHub Pages mantiene una copia en `garbanzo96.github.io/nucleo-ia/`, publicada desde la raíz de `main`.
-- La sala de redacción administra `notas/` por separado.
+- La sala de redacción administra `notas/` por separado. El diseño del índice y de cada nota está en `paginaNota` e `indiceNotas` (`publicacion.mjs`): un cambio hecho solo en `notas/index.html` se pierde con la siguiente publicación. Para que rija al publicar hay que desplegar la función `publicar_web`.
+- La portada muestra las tres notas más recientes de `notas/index.json` y oculta esa sección mientras no haya ninguna.
 
 ## Créditos
 
-Identidad visual de Núcleo IA, versión 4. Inter e IBM Plex Mono se sirven localmente con sus licencias en `assets/fonts/`.
+Identidad visual de Núcleo IA, versión 4. Inter, IBM Plex Serif e IBM Plex Mono se sirven localmente con sus licencias en `assets/fonts/`.
 
 Retratos de [ENIGMA](https://www.grupoenigma.cl/es/miembros), [Universidad de Chile](https://filosofia.uchile.cl/noticias/174417/cefh-celebrara-congreso-de-estudios-nueva-constitucion), [Oscar Muñoz Moya](https://researchid.co/omunozmoya) y [Martín Barra-Acuña](https://martinbarra.achefa.cl/).
