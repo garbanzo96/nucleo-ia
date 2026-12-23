@@ -67,6 +67,7 @@ test('el índice vacío del repositorio y la versión del CSS coinciden con lo q
  const enlaces=html=>html.match(/(?:base\.css|styles\.css|app\.js)\?v=\d+/g).join();
  const nota=enlaces(paginaNota(post(),fuente,'123'));
  for(const f of ['index.html','en/index.html','notas/index.html'])assert.equal(enlaces(await leer(f)),nota,f);
+ for(const f of ['sala/index.html','server.mjs'])assert((await leer(f)).includes(nota.split(',')[0]),f);
 });
 
 test('una lámina sin título ni fuente no deja etiquetas vacías',()=>{
