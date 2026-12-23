@@ -36,6 +36,20 @@ button,summary {cursor: pointer; font: inherit}
 .boton, .primary {background: var(--cian); border-color: var(--cian); color: #000; font-weight: 700}
 @media (hover:hover) {.boton:hover, .primary:hover:not(:disabled) {background: white; border-color: white; color: #000}}
 
+/* Entrada con clave: la puerta del servidor y el inicio de sesión de la sala */
+.acceso {min-height: 100svh; display: grid; place-items: center; padding: 24px 16px}
+.acceso-caja {width: min(100%, 440px)}
+.acceso a {display: inline-flex; align-items: center; min-height: var(--control)}
+.acceso .logo {display: block; width: 152px; height: auto}
+.acceso h1 {margin: 40px 0 0; font-size: clamp(34px, 9vw, 44px)}
+.acceso p {margin: 12px 0 0; color: var(--lectura); font: 18px/1.55 var(--serif)}
+.acceso form {margin-top: 28px}
+.acceso label + label {margin-top: 20px}
+.acceso input[type=hidden] {display: none}
+.acceso label {display: block; font-size: 15px; font-weight: 700}
+.acceso input {display: block; width: 100%; min-height: var(--control); margin-top: 8px; padding: 10px 14px; border: 1px solid var(--borde-control); border-radius: var(--radio); background: var(--panel); color: white; font: 16px var(--sans)}
+.acceso button {width: 100%; min-height: var(--control); margin-top: 20px; border: 0; border-radius: var(--radio); font-size: 16px}
+.acceso [role=alert] {color: var(--error); font: 15px/1.5 var(--sans)}
 @media (prefers-reduced-motion: reduce) {
   html {scroll-behavior: auto !important}
   *, ::before, ::after {animation: none !important; transition: none !important}
