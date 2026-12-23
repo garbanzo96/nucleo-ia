@@ -27,7 +27,7 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
 
 En `web` → Settings → Deploy está activo el healthcheck HTTP con la ruta `/`. Sin él, Railway reemplaza la versión anterior sin comprobar que la nueva responda. No se configura en el repositorio: Railway deja de leer `railway.json` el 01-01-2027, y los reintentos que pedía ese archivo (3) no coincidían con los del servicio (10).
 
-La contraseña de la sala es la variable `SALA_PASSWORD`. Sin ella, `/sala/` responde 503 y el resto del sitio funciona.
+La contraseña de la sala es la variable `SALA_PASSWORD`. Sin ella, `/sala/` responde 503 y el resto del sitio funciona. Debe ser la misma del usuario `sala@nucleo-ia.cl` de Supabase: así se entra con una sola contraseña. Si se cambia una, hay que cambiar la otra.
 
 ## Verificar
 

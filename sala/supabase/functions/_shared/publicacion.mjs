@@ -1,25 +1,24 @@
-import {validarTexto,tiposGancho,PALABRAS_LAMINA,evidenciaDe} from './editorial.mjs';
+import {validarTexto,PALABRAS_LAMINA,evidenciaDe} from './editorial.mjs';
+// Lanza solo si la nota no se puede armar. Lo editorial (cifras, enlaces, largo, voz) vuelve como avisos: decide quien publica.
 export function validarPost(post,fuente,prohibidas=[]){
-  if(!post||typeof post!=='object'||typeof post.formato!=='string'||!tiposGancho.includes(post.tipo_gancho))throw Error('Formato o gancho inválido');
-  if(!Array.isArray(post.laminas)||post.laminas.length<6||post.laminas.length>10)throw Error('Se requieren de 6 a 10 láminas');
+  if(!post||typeof post!=='object')throw Error('Borrador inválido');
+  if(!Array.isArray(post.laminas)||post.laminas.length<1||post.laminas.length>10)throw Error('Se requieren de 1 a 10 láminas');
   if(typeof post.descripcion!=='string'||!post.descripcion.trim()||post.descripcion.length>12000)throw Error('La descripción está vacía o excede el límite');
-  const evidence=evidenciaDe(fuente),problemas=[],intentar=(donde,f)=>{try{f()}catch(e){problemas.push(donde+e.message)}};
-  for(const [index,l] of post.laminas.entries())intentar(`Lámina ${index+1}: `,()=>{
-    if(!l||!['titulo','cuerpo','fuente','alt'].every(k=>typeof l[k]==='string'&&l[k].length<=4000)||!(l.titulo.trim()||l.cuerpo.trim())||!l.alt.trim()||(index===0&&!l.titulo.trim()))throw Error('falta texto, texto alternativo o, en la 1, el gancho como título');
-    const count=s=>s.trim().split(/\s+/).filter(Boolean).length;
-    if(count(l.titulo+' '+l.cuerpo)>PALABRAS_LAMINA || (index===0&&count(l.titulo)>12))throw Error(`supera el límite de ${PALABRAS_LAMINA} palabras, o de 12 en el gancho`);
-    validarTexto([l.titulo,l.cuerpo,l.fuente,l.alt].join(' '),evidence,fuente.url,prohibidas);
-  });
-  intentar('Descripción: ',()=>validarTexto(post.descripcion,evidence,fuente.url,prohibidas));
   if(typeof post.credito_imagen!=='string'||post.credito_imagen.length>500)throw Error('Crédito de imagen inválido');
-  intentar('Crédito de la foto: ',()=>validarTexto(post.credito_imagen,evidence+' '+post.credito_imagen,fuente.url,prohibidas));
-  if(problemas.length)throw Error(problemas.slice(0,6).join(' · '));
-  return true;
-}
-export function validarCuenta(cuenta){if(typeof cuenta!=='string'||!/^@[a-z0-9._]{1,30}$/i.test(cuenta))throw Error('Falta configurar la cuenta de Instagram');return cuenta}
-export function validarChecklist(post,nombre){
-  if(typeof nombre!=='string'||!nombre.trim()||nombre.length>100)throw Error('Falta el nombre de quien aprueba');
-  if(!post.checklist||!['fuente_leida','cifras_verificadas','sin_marcadores'].every(k=>post.checklist[k]===true))throw Error('Falta completar el checklist');
+  for(const [i,l] of post.laminas.entries()){
+    if(!l||!['titulo','cuerpo','fuente','alt'].every(k=>typeof l[k]==='string'&&l[k].length<=4000)||!(l.titulo.trim()||l.cuerpo.trim()))throw Error(`La lámina ${i+1} está vacía o es demasiado larga`);
+    if(i===0&&!l.titulo.trim())throw Error('La lámina 1 necesita un título');
+  }
+  const avisos=[],count=s=>s.trim().split(/\s+/).filter(Boolean).length,leida=!!fuente.resumen?.trim()&&!fuente.requiere_lectura_humana,evidence=evidenciaDe(fuente);
+  if(!leida)avisos.push('No se pudo leer la fuente automáticamente: revisa tú las cifras');
+  // Sin fuente leída, el propio texto hace de evidencia: se revisan enlaces y voz, no cifras.
+  const revisar=(donde,texto,extra='')=>{try{validarTexto(texto,(leida?evidence:texto)+' '+extra,fuente.url,prohibidas)}catch(e){avisos.push(donde+e.message)}};
+  for(const [i,l] of post.laminas.entries()){
+    if(count(l.titulo+' '+l.cuerpo)>PALABRAS_LAMINA||(i===0&&count(l.titulo)>12))avisos.push(`Lámina ${i+1}: supera las ${PALABRAS_LAMINA} palabras, o las 12 del gancho`);
+    revisar(`Lámina ${i+1}: `,[l.titulo,l.cuerpo,l.fuente,l.alt].join(' '));
+  }
+  revisar('Descripción: ',post.descripcion);revisar('Crédito de la foto: ',post.credito_imagen,post.credito_imagen);
+  return avisos;
 }
 export function leerJpeg(base64){
   if(typeof base64!=='string'||base64.length>2_800_000||!/^[a-zA-Z0-9+/]*={0,2}$/.test(base64))throw Error('JPEG inválido o demasiado grande');
@@ -40,7 +39,6 @@ export function leerJpeg(base64){
 }
 export async function sha256(data){const hash=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')}
 export async function huellaPost(p){return sha256(new TextEncoder().encode(JSON.stringify({formato:p.formato,tipo_gancho:p.tipo_gancho,laminas:p.laminas,descripcion:p.descripcion,credito_imagen:p.credito_imagen,checklist:p.checklist,fuente_primaria:p.fuente_primaria,imagen_privada:p.imagen_privada,encuadre:p.encuadre,oscurecimiento:p.oscurecimiento})))}
-export async function huellaFuente(f){return sha256(new TextEncoder().encode(JSON.stringify(f.tipo==='prensa'?{url:f.url,titulo:f.titulo}:f)))}
 export function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 // Cabecera, pie y estilos de las notas: los mismos de la portada (index.html). Al subir la versión del CSS allá, súbela aquí.
 const VERSION=6;
@@ -90,11 +88,10 @@ ${cuerpo}
 `;
 }
 export function paginaNota(post,fuente,slug){
-  // Una página oficial o de prensa puede no declarar fecha; se cita como «s. f.» en vez de inventarla.
-  if(!fuente.autores?.length||(!/^\d{4}-\d\d-\d\d/.test(fuente.fecha||'')&&!['oficial','prensa'].includes(fuente.tipo)))throw Error('Faltan autores o fecha de la fuente');
-  const referencia=`${fuente.autores.join(', ')}. ${fuente.titulo}. ${fuente.fecha?fuente.fecha.slice(0,4):'s. f.'}. ${fuente.origen||'arXiv'}. ${fuente.doi?'DOI: '+fuente.doi+'. ':''}${fuente.url}`;
+  // Una página puede no declarar autores o fecha: se omiten o se citan como «s. f.» en vez de inventarlos.
+  const referencia=`${fuente.autores?.length?fuente.autores.join(', ')+'. ':''}${fuente.titulo}. ${/^\d{4}/.test(fuente.fecha||'')?fuente.fecha.slice(0,4):'s. f.'}. ${fuente.origen||'arXiv'}. ${fuente.doi?'DOI: '+fuente.doi+'. ':''}${fuente.url}`;
   const titulo=post.laminas[0].titulo;
-  const imagenes=post.laminas.map((l,i)=>`<img src="./lamina-${String(i+1).padStart(2,'0')}.jpg?v=${post.revision||1}" alt="${esc(l.alt)}" width="1080" height="1350"${i>2?' loading="lazy"':''}>`).join('\n    ');
+  const imagenes=post.laminas.map((l,i)=>`<img src="./lamina-${String(i+1).padStart(2,'0')}.jpg?v=${post.revision||1}" alt="${esc(l.alt.trim()||[l.titulo,l.cuerpo].filter(Boolean).join('. '))}" width="1080" height="1350"${i>2?' loading="lazy"':''}>`).join('\n    ');
   const textos=post.laminas.map(l=>[l.titulo&&`<h3>${esc(l.titulo)}</h3>`,l.cuerpo&&`<p>${esc(l.cuerpo)}</p>`,l.fuente&&`<small>${esc(l.fuente)}</small>`].filter(Boolean).join('')).join('\n        ');
   return pagina({titulo,descripcion:post.descripcion,raiz:'../../',actual:'true',cuerpo:`<article>
   <header class="contenedor nota-titulo"><h1>${esc(titulo)}</h1></header>

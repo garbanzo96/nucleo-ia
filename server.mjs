@@ -24,6 +24,16 @@ const ALIAS = new Set(['www.nucleo-ia.cl', 'web-production-fa22a038.up.railway.a
 // Dirección propia del radar: abre la sala y nada más del sitio.
 const HOST_RADAR = 'radar.nucleo-ia.cl';
 
+// Datos públicos de Supabase que la sala ya entrega al navegador (sala/conexion.js).
+const CONEXION = (() => {
+  try {
+    const js = fs.readFileSync(path.join(ROOT, 'sala/conexion.js'), 'utf8');
+    return Object.fromEntries(['url', 'anon', 'email'].map((k) => [k, js.match(new RegExp(`^\\s*${k}:\\s*'([^']+)'`, 'm'))[1]]));
+  } catch {
+    return null;
+  }
+})();
+
 const attempts = new Map();
 
 const MIME = {
@@ -353,6 +363,33 @@ const server = http.createServer(async (req, res) => {
         }
         res.writeHead(401, { ...baseHeaders(true), 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Acceso restringido');
+        return;
+      }
+
+      // Una sola contraseña: quien pasó la puerta recibe la sesión de la sala.
+      // Requiere que SALA_PASSWORD sea la misma del usuario compartido de Supabase; si no, la sala muestra su formulario.
+      if (pathname === '/sala/_sesion' && req.method === 'POST') {
+        let status = 502;
+        let sesion = {};
+        try {
+          const r = await fetch(`${CONEXION.url}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: { apikey: CONEXION.anon, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: CONEXION.email, password: SALA_PASSWORD }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (r.ok) {
+            const { access_token, refresh_token } = await r.json();
+            sesion = { access_token, refresh_token };
+            status = 200;
+          } else {
+            console.error(`Sesión de la sala: Supabase respondió HTTP ${r.status}`);
+          }
+        } catch (err) {
+          console.error('Sesión de la sala:', err.message);
+        }
+        res.writeHead(status, { ...baseHeaders(true), 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(sesion));
         return;
       }
     }

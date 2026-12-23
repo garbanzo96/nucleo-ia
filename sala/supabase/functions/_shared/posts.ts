@@ -1,6 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
 import { TIPOS_LAMINA, tiposGancho } from './editorial.mjs';
-import { validarCuenta } from './publicacion.mjs';
 import { fondoLamina, validarFondo } from './fondo.mjs';
 export function adminClient(){
   const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -14,7 +13,7 @@ export async function leerBody(req:Request,max=12_000_000){
   const all=new Uint8Array(n);let i=0;for(const p of parts){all.set(p,i);i+=p.length}return JSON.parse(new TextDecoder().decode(all));
 }
 // Guardar nunca bloquea por reglas editoriales ni por la fuente: es un borrador. Aquí solo se valida la forma;
-// cifras, enlaces, lista negra y largo se exigen al aprobar (validarPost).
+// cifras, enlaces, lista negra y largo se avisan al publicar (validarPost).
 export function postEntrada(raw:any){
   const texto=(x:any,n:number)=>typeof x==='string'&&x.length<=n;
   if(!raw||typeof raw!=='object'||!texto(raw.formato,80)||!raw.formato||!tiposGancho.includes(raw.tipo_gancho))throw Error('Elige el formato y el tipo de gancho antes de guardar');
@@ -33,20 +32,4 @@ export function postEntrada(raw:any){
 export async function datosPost(db:any,id:string){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||''))throw Error('Post inválido');
   const {data,error}=await db.from('posts').select('*').eq('id',id).maybeSingle();if(error||!data)throw Error('No se encontró el borrador');return data;
-}
-export async function comprobarDoi(doi:string|null){
-  if(!doi)return;
-  if(!/^10\.\d{4,9}\/[a-z0-9._;()/:+-]+$/i.test(doi)||doi.length>300)throw Error('DOI inválido');
-  const r=await fetch('https://api.crossref.org/works/'+encodeURIComponent(doi),{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
-  if(!r.ok||!r.body)throw Error('No se pudo comprobar el DOI');
-  const reader=r.body.getReader(),chunks:Uint8Array[]=[];let n=0;
-  while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>524288){await reader.cancel();throw Error('Respuesta de DOI demasiado grande')}chunks.push(value)}
-  const bytes=new Uint8Array(n);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
-  const obj=JSON.parse(new TextDecoder().decode(bytes));if(String(obj?.message?.DOI||'').toLowerCase()!==doi.toLowerCase())throw Error('El DOI no coincide');
-}
-
-export async function cuentaInstagram(db:any){
-  const {data,error}=await db.from('config').select('valor').eq('clave','cuenta_instagram').maybeSingle();
-  if(error)throw Error('No se pudo leer la cuenta de Instagram');
-  return validarCuenta(data?.valor);
 }

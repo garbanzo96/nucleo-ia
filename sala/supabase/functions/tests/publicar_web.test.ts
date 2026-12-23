@@ -1,15 +1,15 @@
-// Ejecuta publicar_web entera, con Supabase, arXiv y GitHub simulados: lo que importa es cuándo suelta el bloqueo.
+// Ejecuta publicar_web entera, con Supabase y GitHub simulados: lo que importa es cuándo suelta el bloqueo.
 import assert from 'node:assert/strict';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { arxivFuente } from '../_shared/editorial.mjs';
-import { huellaFuente, huellaPost, sha256 } from '../_shared/publicacion.mjs';
+import { huellaPost, sha256 } from '../_shared/publicacion.mjs';
 
 const id = '11111111-1111-4111-8111-111111111111', arxiv = 'https://arxiv.org/abs/2401.12345', sha = (c: string) => c.repeat(40);
 const xml = `<feed><entry><id>http://arxiv.org/abs/2401.12345v1</id><published>2024-01-01T00:00:00Z</published><title>Estudio</title><summary>${'Un resumen suficientemente largo. '.repeat(3)}</summary><author><name>Autora</name></author></entry></feed>`;
 const foto = new Uint8Array(jpeg.encode({ data: new Uint8Array(1080 * 1350 * 4), width: 1080, height: 1350 }, 50).data);
 const imagenes = Array(6).fill({ path: `aprobaciones/${id}/n/01.jpg`, sha256: await sha256(foto) });
 const base: any = { id, revision: 2, formato: 'historia', tipo_gancho: 'cifra concreta', laminas: Array(6).fill({ titulo: 'Título', cuerpo: 'Texto', fuente: 'arXiv', alt: 'Texto' }), descripcion: 'Texto', credito_imagen: '', checklist: { fuente_leida: true, cifras_verificadas: true, sin_marcadores: true }, fuente_primaria: arxiv, imagen_privada: null, encuadre: 50, oscurecimiento: 20, publicado_en: null, aprobado_por: 'Ana', imagenes_aprobadas: imagenes };
-base.aprobacion = { revision: 2, usuario: 'Ana', cuenta_instagram: '@nucleo', fuente: arxiv, fuente_sha256: await huellaFuente(arxivFuente(xml, '2401.12345')), contenido_sha256: await huellaPost(base), imagenes };
+base.aprobacion = { revision: 2, usuario: 'Ana', fuente: arxiv, fuente_datos: arxivFuente(xml, '2401.12345'), contenido_sha256: await huellaPost(base), imagenes };
 
 for (const [k, v] of Object.entries({ SUPABASE_URL: 'http://sala.test', SUPABASE_ANON_KEY: 'x', SUPABASE_SERVICE_ROLE_KEY: 'x', GITHUB_PUBLICAR_TOKEN: 'x', ENABLE_WEB_PUBLICATION: 'true' })) Deno.env.set(k, v);
 let funcion!: (r: Request) => Promise<Response>;
@@ -28,10 +28,7 @@ async function llamar(cuerpo: object, { estado, tomado_en, enMain = null, ref }:
     if (p.endsWith('/soltar_publicacion')) { post.estado = args.p_publicado ? 'publicado' : 'aprobado'; bloqueo.post_id = null; return json(true); }
     if (p.endsWith('/publicacion_lock')) return json(bloqueo);
     if (p.endsWith('/posts')) return json(url.searchParams.has('id') ? [post] : []);
-    if (p.endsWith('/prompts')) return json(['redactar', 'verificar', 'voz'].map(agente => ({ agente, contenido: 'x' })));
-    if (p.endsWith('/config')) return json(url.searchParams.get('clave') === 'eq.cuenta_instagram' ? [{ valor: '@nucleo' }] : Object.entries({ formatos: ['historia'], lista_negra: [], rotacion: { ultimos: 5 } }).map(([clave, valor]) => ({ clave, valor })));
     if (p.startsWith('/storage/')) return new Response(foto);
-    if (url.hostname === 'export.arxiv.org') return new Response(xml, { headers: { 'Content-Type': 'application/atom+xml' } });
     if (url.hostname === 'nucleo-ia.cl') return new Response('', { status: 404 });
     if (p.endsWith('/nota.json')) return enMain === null ? json({}, 404) : json({ revision: enMain });
     if (p.endsWith('/index.json')) return json({ encoding: 'base64', content: btoa('[]') });

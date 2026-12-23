@@ -1,16 +1,16 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {validarPost,validarCuenta,validarChecklist,leerJpeg,leerJpegCompleto,sha256,huellaPost,huellaFuente,paginaNota,indiceNotas} from '../_shared/publicacion.mjs';
+import {validarPost,leerJpeg,leerJpegCompleto,sha256,huellaPost,paginaNota,indiceNotas} from '../_shared/publicacion.mjs';
 const fuente={titulo:'Análisis de un modelo',resumen:'El estudio incluye 20 personas y reconoce límites.',url:'https://arxiv.org/abs/2401.12345',autores:['Autora A'],fecha:'2026-01-01',doi:null};
 const slide={titulo:'Un resultado',cuerpo:'El estudio incluye 20 personas.',fuente:'arXiv',alt:'Un resultado sobre 20 personas'};
 function post(){return {formato:'paper en simple',tipo_gancho:'hallazgo contraintuitivo',laminas:Array.from({length:6},()=>({...slide})),descripcion:'El estudio incluye 20 personas.',credito_imagen:'Imagen: autora',checklist:{fuente_leida:true,cifras_verificadas:true,permiso_imagen:true,credito_imagen:true,sin_marcadores:true}}}
 const jpeg=Uint8Array.from([0xff,0xd8,0xff,0xc0,0,11,8,0x05,0x46,0x04,0x38,1,1,0x11,0,0xff,0xd9]);
 const encoded=b=>btoa(String.fromCharCode(...b));
-test('fuente, cifras y checklist obligatorios',()=>{
- const p=post();assert(validarPost(p,fuente,[]));validarChecklist(p,'Ana');
- assert.throws(()=>validarPost({...p,laminas:p.laminas.slice(1)},fuente,[]));
- assert.throws(()=>validarPost({...p,descripcion:'El estudio incluye 50 personas.'},fuente,[]));
- assert.throws(()=>validarPost({...p,descripcion:'https://sitio-ejemplo.cl/'},fuente,[]));
- assert.doesNotThrow(()=>validarChecklist({...p,credito_imagen:'',checklist:{fuente_leida:true,cifras_verificadas:true,sin_marcadores:true}},'Ana'));assert.throws(()=>validarChecklist({...p,checklist:{...p.checklist,sin_marcadores:false}},'Ana'));assert.throws(()=>validarChecklist(p,''));
+test('lo editorial avisa sin bloquear; lo que impide armar la nota sí bloquea',()=>{
+ const p=post(),avisos=(cambio,f=fuente)=>validarPost({...p,...cambio},f,['frase vetada']).join(' · ');
+ assert.equal(avisos({}),'');assert.equal(avisos({laminas:p.laminas.slice(4)}),'');
+ assert.match(avisos({descripcion:'El estudio incluye 50 personas.'}),/Descripción: .*50/);assert.match(avisos({descripcion:'https://sitio-ejemplo.cl/'}),/enlace/);assert.match(avisos({descripcion:'Una frase vetada'}),/lista negra/);
+ const sinLeer=avisos({descripcion:'Fueron 50. https://sitio-ejemplo.cl/'},{...fuente,resumen:''});assert.match(sinLeer,/No se pudo leer/);assert.doesNotMatch(sinLeer,/cifra que/);assert.match(sinLeer,/enlace/);
+ assert.throws(()=>avisos({laminas:[]}));assert.throws(()=>avisos({descripcion:' '}));assert.throws(()=>avisos({laminas:[{...slide,titulo:''}]}),/título/);assert.throws(()=>avisos({laminas:[slide,{...slide,titulo:'',cuerpo:''}]}),/lámina 2/);
 });
 test('tamaño JPEG válido y hash para detectar cambios',async()=>{
  assert.equal(leerJpeg(encoded(jpeg)).length,jpeg.length);const wrong=jpeg.slice();wrong[10]=0x39;assert.throws(()=>leerJpeg(encoded(wrong)));
@@ -20,18 +20,16 @@ test('las notas indexables escapan texto y mantienen referencia',()=>{
  const p=post();p.laminas[0].titulo='<script>alert(1)</script>';const html=paginaNota(p,fuente,'123');
  assert(!html.includes('<script>'));assert(html.includes('&lt;script&gt;'));assert(html.includes('Autora A'));assert(html.includes('https://arxiv.org/abs/2401.12345'));
  assert(indiceNotas([{slug:'123',titulo:'<img>'}]).includes('&lt;img&gt;'));
- assert.throws(()=>paginaNota(p,{...fuente,autores:[]},'123'));
+ const sinDatos=paginaNota(p,{...fuente,autores:[],fecha:''},'123');assert(sinDatos.includes('<p>Análisis de un modelo. s. f.'));
+ p.laminas[1].alt='';assert(paginaNota(p,fuente,'123').includes('alt="Un resultado. El estudio incluye 20 personas."'));
  assert(!paginaNota({...p,credito_imagen:''},fuente,'123').includes('Crédito'));
 });
 
-test('cualquier edición de contenido o fuente cambia la huella aprobada',async()=>{
+test('cualquier edición de contenido cambia la huella aprobada',async()=>{
  const p={...post(),fuente_primaria:fuente.url};
  assert.notEqual(await huellaPost(p),await huellaPost({...p,descripcion:'Cambio'}));
  assert.notEqual(await huellaPost(p),await huellaPost({...p,checklist:{...p.checklist,sin_marcadores:false}}));
- assert.notEqual(await huellaFuente(fuente),await huellaFuente({...fuente,resumen:'Fuente actualizada'}));
 });
-
-test('la cuenta debe estar configurada antes de aprobar o publicar',()=>{assert.equal(validarCuenta('@nucleo_ia'),'@nucleo_ia');for(const s of [null,'','@[cuenta]','cuenta','@nombre con espacios'])assert.throws(()=>validarCuenta(s));});
 
 test('el JPEG debe poder decodificarse por completo',()=>{
  assert.throws(()=>leerJpegCompleto(encoded(jpeg),()=>{throw Error('datos truncados')}));
@@ -43,7 +41,7 @@ test('el JPEG debe poder decodificarse por completo',()=>{
 
 test('el crédito puede incluir versión de licencia sin atribuir una cifra al estudio',()=>{
  const p=post();p.credito_imagen='Fotografía: Ana Pérez, CC BY 4.0';
- assert(validarPost(p,fuente,[]));
+ assert.deepEqual(validarPost(p,fuente,[]),[]);
 });
 
 test('la imagen de fondo solo apunta a un archivo privado válido y conserva ajustes',async()=>{

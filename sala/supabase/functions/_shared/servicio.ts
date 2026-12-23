@@ -20,6 +20,12 @@ export async function cargarFuente(url: string) {
   return arxivFuente(new TextDecoder().decode(await leerLimitado(response.body,524288)),id);
 }
 
+// Para publicar no se exige que el sitio deje leerse (muchos medios bloquean robots): se cita el enlace y validarPost lo avisa.
+export async function fuenteParaPublicar(url: string) {
+  try{return await cargarFuente(url)}
+  catch{const host=new URL(url).hostname.replace(/^www\./,'');return {titulo:'Nota original',resumen:'',autores:[],fecha:'',doi:null,url,origen:host,tipo:'prensa'}}
+}
+
 // Un PDF oficial no tiene texto extraído: el modelo no puede redactar sobre él.
 export function exigirTexto<T extends object>(fuente: T): T & {tipo?: string} {
   if((fuente as {requiere_lectura_humana?: boolean}).requiere_lectura_humana)throw new Error('La fuente es un PDF y requiere lectura humana; escribe el borrador a mano o usa la página HTML del documento');

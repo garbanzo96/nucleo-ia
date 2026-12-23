@@ -5,6 +5,9 @@ import {once} from 'node:events';
 import net from 'node:net';
 import http from 'node:http';
 import {fileURLToPath} from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const raiz=fileURLToPath(new URL('../..',import.meta.url)),clave='clave-de-prueba';
 let puerto,proceso;
 before(async()=>{
@@ -66,4 +69,19 @@ test('cambiar X-Forwarded-For no evita el límite de intentos',async()=>{
  const intento=i=>pedir('/sala/_acceso',{method:'POST',headers:{'x-real-ip':'203.0.113.9','x-forwarded-for':'198.51.100.'+i},body:'password=mala'});
  for(let i=0;i<10;i++)assert.equal((await intento(i)).status,401);
  assert.equal((await intento(10)).status,429);
+});
+test('la puerta entrega la sesión de Supabase solo con cookie y nunca la contraseña',async()=>{
+ let recibido,estado=200;
+ const supabase=http.createServer((q,s)=>{let b='';q.on('data',x=>b+=x).on('end',()=>{recibido={url:q.url,...JSON.parse(b)};s.writeHead(estado).end(JSON.stringify({access_token:'a',refresh_token:'r',user:{id:'u'}}))})}).listen(0,'127.0.0.1');await once(supabase,'listening');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sala-'));fs.mkdirSync(dir+'/sala');fs.writeFileSync(dir+'/sala/conexion.js',fs.readFileSync(raiz+'sala/conexion.js','utf8').replace(/https:\/\/[a-z]+\.supabase\.co(?=')/,'http://127.0.0.1:'+supabase.address().port));
+ const libre=net.createServer().listen(0,'127.0.0.1');await once(libre,'listening');const port=libre.address().port;libre.close();await once(libre,'close');
+ const p=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(port),ROOT_DIR:dir,SALA_PASSWORD:clave},stdio:['ignore','pipe','ignore']});await once(p.stdout,'data');
+ try{
+  const base=`http://127.0.0.1:${port}/sala/`,sesion=headers=>fetch(base+'_sesion',{method:'POST',headers});
+  assert.equal((await sesion({})).status,401);assert.equal(recibido,undefined);
+  const cookie=(await fetch(base+'_acceso',{method:'POST',redirect:'manual',body:new URLSearchParams({password:clave})})).headers.get('set-cookie').split(';')[0];
+  const r=await sesion({cookie});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(await r.json(),{access_token:'a',refresh_token:'r'});
+  assert.deepEqual(recibido,{url:'/auth/v1/token?grant_type=password',email:'sala@nucleo-ia.cl',password:clave});
+  estado=400;const mal=await sesion({cookie});assert.equal(mal.status,502);assert.deepEqual(await mal.json(),{});
+ }finally{p.kill();supabase.close();fs.rmSync(dir,{recursive:true})}
 });

@@ -119,7 +119,7 @@ export function cerrar(p: Prep, borrador: any, informe: any) {
   if (informe?.descripcion_respaldada === false) alertas.push('Descripción: revisar contra la fuente');
   const alcance = p.fuente.tipo === 'prensa' ? 'nota de prensa: si menciona un estudio o una ley, busca y cita ese original' : p.fuente.tipo === 'oficial' ? 'texto de la página' : 'resumen';
   return { borrador, formato: p.formato, tipo_gancho: p.gancho, fuente_primaria: p.url, fuente: { ...p.fuente, alcance }, revision: informe, alertas, estado: 'borrador',
-    advertencia: alertas.length ? `La verificación marcó ${alertas.length} punto(s) para revisar.` : 'La verificación no encontró problemas, pero una persona debe leer la fuente antes de aprobar.' };
+    advertencia: alertas.length ? `La verificación marcó ${alertas.length} punto(s) para revisar.` : 'La verificación no encontró problemas, pero una persona debe leer la fuente antes de publicar.' };
 }
 
 // Supabase corta cada pedido a los 150 s. El borrador es lo único obligatorio: ganchos, correcciones y verificación
@@ -153,8 +153,8 @@ export async function redactarCompleto(p: Prep, correr: Correr, verificador: Cor
   }
   const informe = await extra(verificador, pasoVerificar(p, borrador), 12_000);
   const final = cerrar(p, borrador, informe ?? { laminas: [] });
-  if (informe === null) final.alertas.push('No se alcanzó a verificar contra la fuente: revisa cada dato antes de aprobar');
-  if (lista.length) final.alertas.push(...lista.slice(0, 6).map(x => 'Por corregir antes de aprobar: ' + x));
+  if (informe === null) final.alertas.push('No se alcanzó a verificar contra la fuente: revisa cada dato antes de publicar');
+  if (lista.length) final.alertas.push(...lista.slice(0, 6).map(x => 'Por corregir antes de publicar: ' + x));
   if (final.alertas.length) final.advertencia = `Borrador listo. Quedan ${final.alertas.length} punto(s) por revisar.`;
   return final;
 }

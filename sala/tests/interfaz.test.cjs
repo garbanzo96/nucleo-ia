@@ -3,39 +3,56 @@ const root=path.join(__dirname,'..'), html=fs.readFileSync(path.join(root,'index
 function setup(){
  const dom=new JSDOM(html,{url:'https://test.local/sala/',runScripts:'outside-only'}),w=dom.window;w.ResizeObserver=class{observe(){}};w.confirm=()=>true;w.URL.createObjectURL=()=> 'blob:test';w.URL.revokeObjectURL=()=>{};w.HTMLImageElement.prototype.decode=async()=>{};w.structuredClone=structuredClone;Object.defineProperty(w,'crypto',{value:webcrypto});w.sessionStorage.setItem('nucleo-sala-clave-ia','sk-ant-api03-'+'x'.repeat(40));
  const calls=[],uploads=[],files=new Map(),rows={candidatos:[],papers:[],trabajos:[],prompts:[{id:1,agente:'redactar',version:1,activa:true,contenido:'Original'}],config:[{clave:'cuenta_instagram',valor:'@nucleo'},{clave:'formatos',valor:['paper en simple']}],fuentes:[],posts:[]};
- const db={functions:{async invoke(name,{body,headers}){calls.push({name,body,headers});if(name==='guardar_post'){serverPost={...body,id:'11111111-1111-4111-8111-111111111111',revision:body.id?body.revision+1:1,estado:'borrador',aprobacion:null,imagenes_aprobadas:null};rows.posts=[serverPost];return {data:{id:serverPost.id,revision:serverPost.revision,estado:'borrador'}}}if(name==='aprobar_post'){serverPost={...serverPost,estado:'aprobado',aprobacion:{cuenta_instagram:'@nucleo'},imagenes_aprobadas:body.imagenes.map((_,i)=>({path:`aprobaciones/${serverPost.id}/${i}.jpg`,sha256:'0'.repeat(64)}))};rows.posts=[serverPost];return {data:{id:serverPost.id,revision:1,estado:'aprobado'}}}if(name==='redactar')return {data:{borrador:{laminas:[{titulo:'Nuevo',cuerpo:'texto',fuente:'arXiv',alt:'Descripción'}],descripcion:'Texto',ganchos:[{tipo:'hallazgo contraintuitivo',texto:'Una idea inesperada'},{tipo:'pregunta filosófica directa',texto:'Una pregunta'}],sugerencia_imagen:{mostrar:'Una persona leyendo',busqueda:'lectura',prompt_ia:'Openverse'}},advertencia:'Revisa la fuente.'}};if(name==='reescribir')return {data:{contenido:{titulo:'Reescrito',cuerpo:'texto',fuente:'arXiv',alt:'Descripción'},advertencia:'Revisa la fuente.'}};if(name==='expandir')return {data:{referencias:[{titulo:'<script>Referencia</script>',anio:2025,autores:['Investigadora'],doi:'10.1234/test',citas:3}],citas:[{titulo:'Trabajo posterior',anio:2026,autores:[],doi:null,citas:1}]}};if(name==='publicar_web')return {error:{context:{clone:()=>({json:async()=>({error:'La publicación web está desactivada'})})}}};return {data:{}}}},
+ const db={functions:{async invoke(name,{body,headers}){calls.push({name,body,headers});if(name==='guardar_post'){serverPost={...body,id:'11111111-1111-4111-8111-111111111111',revision:body.id?body.revision+1:1,estado:'borrador',aprobacion:null,imagenes_aprobadas:null};rows.posts=[serverPost];return {data:{id:serverPost.id,revision:serverPost.revision,estado:'borrador'}}}if(name==='aprobar_post'&&body.solo_vista)return {data:{html:'<link href="../../styles.css"><img src="./lamina-01.jpg?v=1">',avisos:['Lámina 3: Hay una cifra que no aparece en la fuente (300)']}};if(name==='aprobar_post'){serverPost={...serverPost,estado:'aprobado',aprobacion:{cuenta_instagram:'@nucleo'},imagenes_aprobadas:body.imagenes.map((_,i)=>({path:`aprobaciones/${serverPost.id}/${i}.jpg`,sha256:'0'.repeat(64)}))};rows.posts=[serverPost];return {data:{id:serverPost.id,revision:1,estado:'aprobado'}}}if(name==='redactar')return {data:{borrador:{laminas:[{titulo:'Nuevo',cuerpo:'texto',fuente:'arXiv',alt:'Descripción'}],descripcion:'Texto',ganchos:[{tipo:'hallazgo contraintuitivo',texto:'Una idea inesperada'},{tipo:'pregunta filosófica directa',texto:'Una pregunta'}],sugerencia_imagen:{mostrar:'Una persona leyendo',busqueda:'lectura',prompt_ia:'Openverse'}},advertencia:'Revisa la fuente.'}};if(name==='reescribir')return {data:{contenido:{titulo:'Reescrito',cuerpo:'texto',fuente:'arXiv',alt:'Descripción'},advertencia:'Revisa la fuente.'}};if(name==='expandir')return {data:{referencias:[{titulo:'<script>Referencia</script>',anio:2025,autores:['Investigadora'],doi:'10.1234/test',citas:3}],citas:[{titulo:'Trabajo posterior',anio:2026,autores:[],doi:null,citas:1}]}};if(name==='publicar_web')return {error:{context:{clone:()=>({json:async()=>({error:'La publicación web está desactivada'})})}}};return {data:{}}}},
  from(table){return {select(){return this},eq(){return this},in(){return this},order(){return this},limit(){return this},single:async()=>({data:table==='config'?rows.config[0]:serverPost,error:null}),then(ok,fail){return Promise.resolve({data:rows[table],error:null}).then(ok,fail)}}},rpc:async(name,body)=>{calls.push({name,body});return {data:2,error:null}},storage:{from(){return {upload:async(path,file)=>{uploads.push(path);files.set(path,file);return {error:null}},download:async(path)=>({data:files.get(path)||{arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer},error:null})}}}};
  let serverPost=null;
- w.eval(source+'\nwindow.__test={setDb(x){db=x;usuario="Ana";config=[{clave:"cuenta_instagram",valor:"@nucleo"},{clave:"formatos",valor:["paper en simple"]}];renderConfig([])},setPost(x){post=x;dirty=true;current=0;fillEditor();syncControls()},prepareFake(){prepared=Array(post.laminas.length).fill("ZmFrZQ==");preparedVersion=visualVersion;preparedAccount=cuentaActual();syncControls()},getPost(){return post},load:refresh,recuperar:recuperarBorrador,images:imagenesAprobadas};');w.__test.setDb(db);
- const slide={titulo:'Una idea',cuerpo:'Texto',fuente:'arXiv',alt:'Una idea'};const post={laminas:Array.from({length:6},()=>({...slide})),descripcion:'Descripción',formato:'paper en simple',tipo_gancho:'hallazgo contraintuitivo',credito_imagen:'Autora',fuente_primaria:'https://arxiv.org/abs/2401.12345',checklist:{fuente_leida:true,cifras_verificadas:true,permiso_imagen:true,credito_imagen:true,sin_marcadores:true},estado:'borrador'};w.__test.setPost(post);return {w,db,calls,rows,uploads,setServer(x){serverPost={...serverPost,...x}}};
+ w.eval(source+'\nwindow.__test={setDb(x){db=x;usuario="Ana";config=[{clave:"formatos",valor:["paper en simple"]}];renderConfig([])},setPost(x){post=x;dirty=true;current=0;fillEditor();syncControls()},getPost(){return post},load:refresh,recuperar:recuperarBorrador,entrar:entrarDirecto,setConectar(f){conectar=f}};prepararImagenes=async()=>Array(post.laminas.length).fill("ZmFrZQ==");');w.__test.setDb(db);
+ const slide={titulo:'Una idea',cuerpo:'Texto',fuente:'arXiv',alt:'Una idea'};const post={laminas:Array.from({length:6},()=>({...slide})),descripcion:'Descripción',formato:'paper en simple',tipo_gancho:'hallazgo contraintuitivo',credito_imagen:'Autora',fuente_primaria:'https://arxiv.org/abs/2401.12345',estado:'borrador'};w.__test.setPost(post);return {w,db,calls,rows,uploads,setServer(x){serverPost={...serverPost,...x}}};
 }
-test('guardar y aprobar envía la revisión y las imágenes revisadas; al editar se bloquea publicación',async()=>{
- const {w,calls}=setup(),d=w.document;await d.getElementById('guardar-post').onclick();assert.equal(w.__test.getPost().revision,1);assert(d.getElementById('aprobar').disabled);
- w.__test.prepareFake();assert(!d.getElementById('aprobar').disabled);await d.getElementById('aprobar').onclick();const approval=calls.find(x=>x.name==='aprobar_post');assert.equal(approval.body.revision,1);assert.equal(approval.body.nombre,'Ana');assert.equal(approval.body.imagenes.length,6);assert.equal(w.__test.getPost().estado,'aprobado');assert(!d.getElementById('publicar-web').disabled);
- d.getElementById('fuente-primaria').value='https://arxiv.org/abs/2401.54321';d.getElementById('fuente-primaria').dispatchEvent(new w.Event('input'));assert(d.getElementById('publicar-web').disabled);assert(d.getElementById('descargar').disabled);
+const publicaBien=(w,db,calls,enLinea=()=>true)=>{const inv=db.functions.invoke;db.functions.invoke=async(n,o)=>{if(n!=='publicar_web')return inv(n,o);calls.push({name:n,body:o.body});return {data:o.body.comprobar?{estado:'publicado',en_linea:enLinea(),url:'https://nucleo-ia.cl/notas/x/'}:{estado:'publicado',url:'https://nucleo-ia.cl/notas/x/'}}}};
+test('un solo botón guarda, avisa, aprueba y publica',async()=>{
+ const {w,db,calls}=setup(),d=w.document,$=id=>d.getElementById(id);let pregunta='';publicaBien(w,db,calls);w.confirm=t=>{pregunta=t;return true};
+ assert(!$('publicar-web').disabled);assert.match($('faltantes').textContent,/Todo listo/);await $('publicar-web').onclick();
+ assert.deepEqual(calls.filter(c=>!c.body.comprobar).map(c=>c.name),['guardar_post','aprobar_post','aprobar_post','publicar_web']);assert.match(pregunta,/cifra que no aparece en la fuente \(300\)[^]*Publicar igual/);
+ const a=calls.filter(c=>c.name==='aprobar_post')[1].body;assert.equal(a.revision,1);assert.equal(a.nombre,'Ana');assert.equal(a.imagenes.length,6);assert.equal(w.__test.getPost().estado,'publicado');
+});
+test('si al ver los avisos se cancela, nada se publica y el borrador queda guardado',async()=>{
+ const {w,calls}=setup(),d=w.document;w.confirm=()=>false;await d.getElementById('publicar-web').onclick();
+ assert.deepEqual(calls.map(c=>[c.name,c.body.solo_vista]),[['guardar_post',undefined],['aprobar_post',true]]);assert.match(d.getElementById('estado-web').textContent,/No se publicó/);assert(!d.getElementById('publicar-web').disabled);
+});
+test('lo que falta para publicar se dice con su paso',()=>{
+ const {w}=setup(),d=w.document,$=id=>d.getElementById(id);$('descripcion').value='';$('descripcion').dispatchEvent(new w.Event('input'));$('agregar').onclick();
+ assert($('publicar-web').disabled);assert.match($('faltantes').textContent,/lámina 2 \(paso 2\).*descripción \(paso 3\)/);
+});
+test('con la contraseña de /sala/ se entra directo; si falla queda el formulario',async()=>{
+ const {w,db}=setup(),d=w.document,$=id=>d.getElementById(id);let sesion;db.auth={setSession:async s=>{sesion=s;return {error:null}}};w.__test.setConectar(async()=>{});
+ w.fetch=async()=>({ok:false});await w.__test.entrar();assert.equal($('login').hidden,false);assert.equal($('app').hidden,true);
+ w.fetch=async(u,o)=>{assert.equal(u,'_sesion');assert.equal(o.method,'POST');return {ok:true,json:async()=>({access_token:'a',refresh_token:'r'})}};
+ await w.__test.entrar();assert.equal(sesion.access_token,'a');assert.equal($('login').hidden,true);assert.equal($('app').hidden,false);
+});
+test('el radar muestra el total de la base y no el tope de 1.000 filas',async()=>{
+ const {w,db}=setup(),d=w.document,from=db.from,filas=n=>Array.from({length:n},(_,i)=>({id:'c'+i,titulo:'Nota '+i,url:'https://a.cl/'+i,estado:'nuevo',creado_en:'2026-11-18'}));
+ db.from=t=>{const q=from(t),n={candidatos:[1000,3412],historias:[1000,1207]}[t];if(n)q.then=(ok,no)=>Promise.resolve({data:filas(n[0]),count:n[1],error:null}).then(ok,no);return q};
+ await w.__test.load();assert.match(d.getElementById('ver-notas').textContent,/\(3\.412\)/);assert.match(d.getElementById('ver-historias').textContent,/\(1\.207\)/);assert.match(d.getElementById('radar-recorte').textContent,/1\.000 más recientes de 3\.412/);
+ d.getElementById('radar-buscar').value='nota 999';d.getElementById('radar-buscar').oninput();assert.match(d.getElementById('ver-notas').textContent,/\(1\)/);
 });
 test('redacción y reescritura llaman al contrato y dejan cambios pendientes',async()=>{
- const {w,calls}=setup(),d=w.document;await d.getElementById('redactar').onclick();assert.equal(calls[0].name,'redactar');assert.match(calls[0].headers['x-ia-clave'],/^sk-ant-/);assert.equal(w.__test.getPost().laminas[0].titulo,'Nuevo');assert(d.getElementById('publicar-web').disabled);
+ const {w,calls}=setup(),d=w.document;await d.getElementById('redactar').onclick();assert.equal(calls[0].name,'redactar');assert.match(calls[0].headers['x-ia-clave'],/^sk-ant-/);assert.equal(w.__test.getPost().laminas[0].titulo,'Nuevo');
  await d.getElementById('reescribir-lamina').onclick();assert.equal(calls.at(-1).body.tipo,'lamina');assert.equal(w.__test.getPost().laminas[0].titulo,'Reescrito');
 });
 test('el servidor desactivado informa el error, sin marcar como publicado',async()=>{
- const {w}=setup(),d=w.document;await d.getElementById('guardar-post').onclick();w.__test.prepareFake();await d.getElementById('aprobar').onclick();await d.getElementById('publicar-web').onclick();assert.match(d.getElementById('notice').textContent,/desactivada/);assert.equal(w.__test.getPost().estado,'aprobado');
+ const {w}=setup(),d=w.document;await d.getElementById('publicar-web').onclick();assert.match(d.getElementById('notice').textContent,/desactivada/);assert.match(d.getElementById('estado-web').textContent,/desactivada/);assert.equal(w.__test.getPost().estado,'aprobado');assert(!d.getElementById('publicar-web').disabled);
 });
 test('restaurar prompt usa RPC y crea una versión, no sobrescribe',async()=>{const {w,calls}=setup();await w.__test.load();await w.document.getElementById('prompt-activar').onclick();const rpc=calls.find(x=>x.name==='nueva_version_prompt');assert.equal(rpc.body.texto,'Original');assert.equal(rpc.body.nombre_agente,'redactar');});
-test('si una imagen privada cambia se bloquea la descarga',async()=>{const {w}=setup();await w.document.getElementById('guardar-post').onclick();w.__test.prepareFake();await w.document.getElementById('aprobar').onclick();await assert.rejects(()=>w.__test.images(),/cambió desde la aprobación/);});
-
-test('una aprobación cambiada en otra sesión impide la descarga',async()=>{const {w,setServer}=setup();await w.document.getElementById('guardar-post').onclick();w.__test.prepareFake();await w.document.getElementById('aprobar').onclick();setServer({estado:'borrador',revision:2});await assert.rejects(()=>w.__test.images(),/aprobación cambió/);});
-test('una cuenta cambiada en otra sesión impide la descarga',async()=>{const {w,rows}=setup();await w.document.getElementById('guardar-post').onclick();w.__test.prepareFake();await w.document.getElementById('aprobar').onclick();rows.config[0].valor='@otra';await assert.rejects(()=>w.__test.images(),/cuenta configurada cambió/);});
-
 test('ganchos y sugerencia persisten al guardar y reabrir el borrador',async()=>{
  const {w,calls}=setup(),d=w.document;await d.getElementById('redactar').onclick();await d.getElementById('guardar-post').onclick();
  const payload=calls.find(x=>x.name==='guardar_post').body;assert.equal(payload.ganchos.length,2);assert.equal(payload.sugerencia_imagen.prompt_ia,'Openverse');
  d.getElementById('nuevo-post').onclick();d.getElementById('post-lista').value=payload.id||'11111111-1111-4111-8111-111111111111';d.getElementById('abrir-post').onclick();
  assert.equal(d.getElementById('ganchos').options.length,3);assert.equal(d.getElementById('idea-prompt_ia').value,'Openverse');
 });
-test('editar sugerencia invalida aprobación y guardar aumenta revisión',async()=>{
- const {w}=setup(),d=w.document;await d.getElementById('redactar').onclick();await d.getElementById('guardar-post').onclick();w.__test.prepareFake();await d.getElementById('aprobar').onclick();assert.equal(w.__test.getPost().estado,'aprobado');
- d.getElementById('idea-busqueda').value='biblioteca';d.getElementById('idea-busqueda').dispatchEvent(new w.Event('input'));assert.equal(w.__test.getPost().estado,'borrador');assert(d.getElementById('publicar-web').disabled);
+test('editar sugerencia y guardar aumenta revisión',async()=>{
+ const {w}=setup(),d=w.document;await d.getElementById('redactar').onclick();await d.getElementById('guardar-post').onclick();
+ d.getElementById('idea-busqueda').value='biblioteca';d.getElementById('idea-busqueda').dispatchEvent(new w.Event('input'));assert.match(d.getElementById('estado-post').textContent,/sin guardar/);
  await d.getElementById('guardar-post').onclick();assert.equal(w.__test.getPost().revision,2);assert.equal(w.__test.getPost().sugerencia_imagen.busqueda,'biblioteca');assert.match(d.getElementById('buscar-google').href,/tbm=isch&q=biblioteca/);
 });
 
@@ -62,12 +79,6 @@ test('un archivo inválido no reemplaza la imagen ni se envía a Storage',async(
  await d.getElementById('imagen').onchange();assert.match(d.getElementById('notice').textContent,/contenido no corresponde/);
  await d.getElementById('guardar-post').onclick();assert.equal(uploads.length,0);
 });
-test('quitar imagen después de aprobar invalida la publicación',async()=>{
- const {w}=setup(),d=w.document;await d.getElementById('guardar-post').onclick();w.__test.prepareFake();await d.getElementById('aprobar').onclick();
- assert.equal(w.__test.getPost().estado,'aprobado');d.getElementById('quitar-imagen').onclick();
- assert.equal(w.__test.getPost().estado,'borrador');assert.equal(w.__test.getPost().imagen_privada,null);assert(d.getElementById('publicar-web').disabled);
-});
-
 test('expandir muestra referencias y citas de forma segura',async()=>{
  const {w,rows,calls}=setup(),d=w.document;rows.papers=[{id:'papera',titulo:'Paper',doi:'10.1234/test',abstract:'Resumen',ficha_basada_en_abstract:true,hallazgo:'no consta',pregunta:'¿Sirve?',citas:{pregunta:'¿Sirve?'},texto_fuente:'resumen'}];
  await w.__test.load();const box=d.getElementById('resultados-biblioteca'),button=box.querySelector('[data-expandir]');assert(button);
@@ -76,14 +87,14 @@ test('expandir muestra referencias y citas de forma segura',async()=>{
  assert.match(box.textContent,/Referencia/);assert.match(box.textContent,/Trabajo posterior/);assert.equal(box.querySelector('script'),null);
 });
 
-test('no permite guardar ni aprobar mientras valida una imagen nueva',async()=>{
+test('no permite guardar ni publicar mientras valida una imagen nueva',async()=>{
  const {File}=require('node:buffer'),{w,calls}=setup(),d=w.document;let release;
  w.HTMLImageElement.prototype.decode=()=>new Promise(resolve=>{release=resolve});
  const file=new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'fondo.png',{type:'image/png'});
  Object.defineProperty(d.getElementById('imagen'),'files',{value:[file],configurable:true});
  const pending=d.getElementById('imagen').onchange();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(d.getElementById('guardar-post').disabled,true);await d.getElementById('guardar-post').onclick();
- assert.equal(calls.some(c=>c.name==='guardar_post'),false);assert(d.getElementById('aprobar').disabled);
+ assert.equal(calls.some(c=>c.name==='guardar_post'),false);assert(d.getElementById('publicar-web').disabled);
  release();await pending;assert.equal(d.getElementById('guardar-post').disabled,false);
 });
 test('sin clave propia se usa la IA de la sala; la clave solo viaja a funciones con IA',async()=>{
@@ -210,22 +221,19 @@ test('el respaldo local no guarda referencias a fotos que no se subieron',async(
  await d.getElementById('guardar-post').onclick();d.getElementById('credito').oninput();assert.match(r().imagen_privada,/^fondos/);
 });
 
-test('una nota publicada se corrige: guardar abre la corrección, exige aprobar y el sitio se comprueba',async()=>{
- const {w,db,calls}=setup(),d=w.document,$=id=>d.getElementById(id),inv=db.functions.invoke;let enLinea=true;
- db.functions.invoke=async(n,o)=>{if(n==='publicar_web'){calls.push({name:n,body:o.body});return {data:o.body.comprobar?{estado:'publicado',en_linea:enLinea,url:'https://nucleo-ia.cl/notas/x/'}:{estado:'publicado',url:'https://nucleo-ia.cl/notas/x/'}}}if(n==='aprobar_post'&&o.body.solo_vista)return {data:{html:'<link href="../../styles.css"><img src="./lamina-01.jpg?v=1">'}};return inv(n,o)};
- await $('guardar-post').onclick();assert($('ver-nota').disabled);w.__test.prepareFake();
+test('una nota publicada se corrige con el mismo botón y el sitio se comprueba',async()=>{
+ const {w,db,calls}=setup(),d=w.document,$=id=>d.getElementById(id);let enLinea=true;publicaBien(w,db,calls,()=>enLinea);
  await $('ver-nota').onclick();assert.equal($('vista-nota').hidden,false);assert.match($('vista-nota').srcdoc,/"\.\.\/styles\.css".*data:image\/jpeg;base64,ZmFrZQ==/);assert.equal(w.__test.getPost().estado,'borrador');
- await $('aprobar').onclick();assert($('vista-nota').hidden);await $('publicar-web').onclick();await new Promise(r=>setTimeout(r,0));
+ await $('publicar-web').onclick();await new Promise(r=>setTimeout(r,0));
  assert.match($('estado-web').textContent,/ya está visible/);assert.match($('estado-web').querySelector('a').href,/nucleo-ia\.cl\/notas\/x\/\?v=1$/);assert($('publicar-web').disabled);assert($('guardar-post').disabled);
  $('titulo').value='Título corregido';$('titulo').dispatchEvent(new w.Event('input'));
- assert(!$('guardar-post').disabled);assert.match($('estado-post').textContent,/Corrección/);assert.match($('estado-web').textContent,/sigue en el sitio/);
- await $('guardar-post').onclick();assert.equal(w.__test.getPost().revision,2);assert($('publicar-web').disabled);assert.match($('publicar-web').textContent,/corrección/);
- w.__test.prepareFake();await $('aprobar').onclick();enLinea=false;w.__test.getPost().estado='publicado';await $('comprobar-web').onclick();assert.match($('estado-web').textContent,/todavía no muestra/);
+ assert($('vista-nota').hidden);assert.match($('estado-post').textContent,/Corrección/);assert.match($('estado-web').textContent,/sigue en el sitio/);assert(!$('publicar-web').disabled);assert.match($('publicar-web').textContent,/corrección/);
+ await $('publicar-web').onclick();await new Promise(r=>setTimeout(r,0));assert.equal(w.__test.getPost().revision,2);assert.equal(w.__test.getPost().estado,'publicado');
+ enLinea=false;await $('comprobar-web').onclick();assert.match($('estado-web').textContent,/todavía no muestra/);
 });
 test('una publicación a medias se ve en la lista y comprobar la cierra según lo que haya en GitHub',async()=>{
  const {w,db,rows,setServer}=setup(),d=w.document,$=id=>d.getElementById(id),inv=db.functions.invoke;let estado='aprobado';
  db.functions.invoke=async(n,o)=>{if(n!=='publicar_web')return inv(n,o);if(!o.body.comprobar){rows.posts=[{...rows.posts[0],estado:'publicando'}];return {error:{context:{status:503,clone:()=>({json:async()=>({error:'No se sabe'})})}}}}rows.posts=[{...rows.posts[0],estado}];return {data:{estado,en_linea:estado==='publicado',url:'https://nucleo-ia.cl/notas/x/'}}};
- await $('guardar-post').onclick();w.__test.prepareFake();await $('aprobar').onclick();
  await $('publicar-web').onclick();assert.match($('notice').textContent,/No se sabe/);assert.match($('post-lista').textContent,/publicando/);assert.match($('estado-web').textContent,/a medias/);assert($('publicar-web').disabled);assert($('guardar-post').disabled);
  await $('comprobar-web').onclick();assert.equal(w.__test.getPost().estado,'aprobado');assert(!$('publicar-web').disabled);
  await $('publicar-web').onclick();estado='publicado';await $('comprobar-web').onclick();assert.equal(w.__test.getPost().estado,'publicado');assert.match($('estado-web').textContent,/ya está visible/);

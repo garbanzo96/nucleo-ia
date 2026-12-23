@@ -35,7 +35,7 @@ Desde aquí cualquier agente puede correr, en esta carpeta, `npx -y supabase@2.4
    - Marca Auto Confirm User.
 2. Authentication → Sign In / Providers: desactiva Allow new users to sign up.
 
-Al crearlo queda como miembro de la sala por sí solo. Los miembros solo abren el enlace y escriben su nombre y la contraseña.
+Al crearlo queda como miembro de la sala por sí solo. Los miembros abren https://nucleo-ia.cl/sala/ y escriben una sola contraseña. Para eso, `SALA_PASSWORD` en Railway debe ser igual a la contraseña de este usuario; si no coinciden, la sala la pide otra vez.
 
 ## 3. La IA de la sala
 
@@ -74,15 +74,15 @@ En este orden, desde `sala/`:
    npx -y supabase@2.40.7 secrets set ENABLE_WEB_PUBLICATION=true
    ```
 
-3. En la sala, Configuración → Ajustes, comprueba que `cuenta_instagram` tenga la cuenta, por ejemplo `"@nucleo.ia_"`. Sin ella no se puede aprobar.
+3. Entra a la sala y comprueba que el botón Publicar en la web funcione con una nota de prueba.
 4. Activa el despliegue automático en Railway o despliega a mano después de cada nota (ver `DESPLIEGUE.md`). Sin eso la nota queda en GitHub y no se ve en nucleo-ia.cl.
 
 ## 6. Uso
 
 1. Radar → Investigar. En 5 a 15 minutos aparecen los temas, ordenados, con ángulo y gancho propuestos. También corre solo todos los días.
 2. Hacer borrador en el tema elegido: la sala redacta, ajusta la voz y verifica contra la fuente.
-3. Editor: revisar, subir imagen con su crédito, completar la lista de control, guardar y aprobar.
-4. Ver la nota web, aprobar y publicar. La pestaña Publicar avisa cuándo la nota queda visible en nucleo-ia.cl. Descargar entrega los JPEG para subirlos a Instagram a mano.
+3. Editor: revisar el texto contra la fuente y subir una imagen con su crédito (opcional).
+4. Publicar en la web. Un solo botón guarda, compara con la fuente, muestra los avisos, arma las láminas y publica; debajo dice cuándo la nota queda visible en nucleo-ia.cl. Descargar láminas entrega los JPEG para subirlos a Instagram a mano.
 5. Para corregir una nota publicada, ábrela en el Editor, guarda los cambios, apruébala y publica la corrección.
 
 Los prompts maestros se editan en Configuración → Prompts; cada cambio crea una versión nueva.

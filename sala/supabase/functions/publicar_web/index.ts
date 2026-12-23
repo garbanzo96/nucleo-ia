@@ -1,9 +1,8 @@
 import jpeg from 'npm:jpeg-js@0.4.4';
 import {cors,miembro,reply} from '../_shared/auth.ts';
-import {cargarFuente,contexto} from '../_shared/servicio.ts';
 import {mensajeVisible} from '../_shared/redaccion.ts';
-import {adminClient,leerBody,datosPost,comprobarDoi,cuentaInstagram} from '../_shared/posts.ts';
-import {validarPost,validarChecklist,leerJpegCompleto,sha256,huellaPost,huellaFuente} from '../_shared/publicacion.mjs';
+import {adminClient,leerBody,datosPost} from '../_shared/posts.ts';
+import {leerJpegCompleto,sha256,huellaPost} from '../_shared/publicacion.mjs';
 import {crearNota,enLinea,revisionEnMain,urlNota} from '../_shared/github.ts';
 function base64(a:Uint8Array){let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s)}
 // Una publicación cortada a medias deja el bloqueo tomado. Pasado el tiempo máximo de una función, GitHub dice si entró.
@@ -18,7 +17,7 @@ async function reconciliar(db:any,post:any){
 }
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:cors});if(req.method!=='POST')return reply({error:'Método no permitido'},405);
- let client;try{client=await miembro(req)}catch{return reply({error:'Sin acceso'},403)}
+ try{await miembro(req)}catch{return reply({error:'Sin acceso'},403)}
  let b:any;try{b=await leerBody(req,5000)}catch{return reply({error:'Solicitud inválida'},400)}
  if(b.comprobar===true){
   try{const db=adminClient(),post=await datosPost(db,b.id),estado=post.estado==='publicando'?await reconciliar(db,post):post.estado;return reply({estado,en_linea:estado==='publicado'&&await enLinea(post.id,post.revision),url:urlNota(post.id)})}
@@ -30,9 +29,8 @@ Deno.serve(async req=>{
   id=b.id;db=adminClient();const post=await datosPost(db,id);
   if(!Number.isSafeInteger(b.revision)||post.estado!=='aprobado'||post.revision!==b.revision||post.aprobacion?.revision!==post.revision)throw Error('Revisión no aprobada');
   const take=await db.rpc('tomar_publicacion',{p_id:id,p_revision:b.revision});if(take.error||take.data!==true)throw Error('Cambió el borrador o hay otra publicación en curso. Si en la lista hay una que dice «publicando», ábrela y aprieta Comprobar en el sitio');locked=true;
-  validarChecklist(post,post.aprobado_por);if(await cuentaInstagram(client)!==post.aprobacion.cuenta_instagram)throw Error('Cambió o falta la cuenta');const ctx=await contexto(client,post.formato,post.tipo_gancho,!post.publicado_en),fuente=await cargarFuente(post.fuente_primaria);
-  if(post.aprobacion.fuente!==fuente.url||post.aprobacion.usuario!==post.aprobado_por||post.aprobacion.fuente_sha256!==await huellaFuente(fuente)||post.aprobacion.contenido_sha256!==await huellaPost(post))throw Error('Cambió el contenido o la fuente desde la aprobación');
-  validarPost(post,fuente,ctx.config.lista_negra);await comprobarDoi(fuente.doi);
+  // Se publica lo aprobado, con la fuente tal como se leyó en ese momento: no se vuelve a consultar el sitio.
+  const fuente=post.aprobacion.fuente_datos;if(!fuente||post.aprobacion.contenido_sha256!==await huellaPost(post))throw Error('Cambió el contenido. Aprieta Publicar otra vez');
   const manifest=post.imagenes_aprobadas;
   if(!Array.isArray(manifest)||manifest.length!==post.laminas.length||JSON.stringify(manifest)!==JSON.stringify(post.aprobacion.imagenes))throw Error('Las imágenes no coinciden con la aprobación');
   const images=[];
