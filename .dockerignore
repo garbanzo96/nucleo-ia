@@ -3,8 +3,8 @@
 .gitignore
 Dockerfile
 .dockerignore
-railway.json
-README.md
+*.md
+verificar.sh
 agentes
 sala/supabase
 sala/tests
