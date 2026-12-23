@@ -1,0 +1,35 @@
+name: Pruebas
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: '22.24.0'  # misma versión mayor que el Dockerfile
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed  # v2.0.5
+        with:
+          deno-version: '2.9.9'
+      - name: Python (radar)
+        run: PYTHONPATH=agentes python -m unittest discover -s agentes/tests
+      - name: Python (CLI de la sala)
+        run: python -m unittest discover -s sala/cli
+      # Fuera del repo: la raíz se publica tal cual en el sitio.
+      - name: Dependencias de prueba
+        run: npm install --prefix "$RUNNER_TEMP/deps" --ignore-scripts --no-audit --no-fund typescript@5.6.3 jsdom@25.0.1 @electric-sql/pglite@0.3.16
+      - name: Node
+        run: NODE_PATH="$RUNNER_TEMP/deps/node_modules" PGLITE_DIR="$RUNNER_TEMP/deps" node --test '**/*.test.{mjs,cjs}'
+      - name: Deno
+        run: deno test --node-modules-dir=none --no-lock --allow-env '**/*.test.ts'
