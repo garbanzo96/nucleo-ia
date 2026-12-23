@@ -164,7 +164,7 @@ function renderGatePage({ next = '/sala/', error = '' } = {}) {
 <meta name="robots" content="noindex, nofollow">
 <title>Acceso · Sala · Núcleo IA</title>
 <link rel="icon" type="image/png" href="/assets/icono-48.png">
-<link rel="stylesheet" href="/base.css?v=6">
+<link rel="stylesheet" href="/base.css?v=7">
 </head>
 <body class="acceso">
 <main class="acceso-caja">

@@ -42,15 +42,15 @@ svg {flex-shrink: 0; vertical-align: middle}
 .contacto, .menu-btn {border: 1px solid var(--borde-control); padding: 0 16px; min-height: var(--control); border-radius: var(--radio); gap: 12px}
 .menu-btn, #menu .mobile-contact {display: none}
 
-/* Portada: el título ocupa el ancho y la cinta queda detrás, como la ilustración de una tapa */
+/* Portada: título a la izquierda y cinta a la derecha. Los anchos de h1 (5.2em) y .figura (53%) caben juntos en el contenedor: si cambias uno, revisa el otro */
 .portada {position: relative; display: grid; align-items: end; min-height: clamp(600px, calc(100svh - var(--barra)), 860px); padding-block: 48px 64px}
 .intro {position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 36px clamp(32px, 6vw, 80px); align-items: end}
-.portada h1 {grid-column: 1 / -1; font-size: clamp(64px, 11.2vw, 158px); line-height: .95; letter-spacing: -.055em; white-space: nowrap}
+.portada h1 {grid-column: 1 / -1; max-width: 5.2em; font-size: min(8.7vw, 108px); line-height: .95; letter-spacing: -.055em}
 .intro p {font-size: clamp(19px, 1.65vw, 23px); line-height: 1.5; max-width: 46ch; color: #dbe2ea}
 .acciones {gap: clamp(20px, 2.4vw, 36px); font-size: 16px; justify-content: flex-end}
 .boton {min-height: var(--control); padding: 0 22px; border-radius: var(--radio); gap: 22px}
 .enlace {display: inline-flex; align-items: center; min-height: var(--control); text-decoration: underline; text-decoration-color: var(--borde-control)}
-.figura {position: absolute; top: 0; right: 0; height: min(82%, 640px); aspect-ratio: 1}
+.figura {position: absolute; top: 0; right: 0; height: min(82%, 640px); max-width: 53%; aspect-ratio: 1}
 .figura:not(.activa) {background: url(assets/cinta.png) center / contain no-repeat}
 canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 .pausa,.selector button {display: grid; place-items: center; width: var(--control); height: var(--control); border: 1px solid var(--borde-control); border-radius: 50%; color: var(--lectura)}
@@ -177,10 +177,10 @@ footer a {min-height: var(--control)}
   #menu a {width: 50%}
   .columnas, .equipo, .intro, .nota-cuerpo, .indice .titulares li:first-child a {grid-template-columns: minmax(0, 1fr)}
   .portada {min-height: 0; padding-block: 0 48px}
-  .portada h1 {font-size: 12.6vw}
+  .portada h1 {max-width: none; font-size: 12.6vw}
   .intro {gap: 24px}
   .acciones {justify-content: flex-start}
-  .figura {position: relative; right: auto; order: -1; width: min(100%, 460px); height: auto; margin: 0 auto -12vw}
+  .figura {position: relative; right: auto; order: -1; width: min(100%, 460px); max-width: none; height: auto; margin: 0 auto}
   .pausa {top: 12px; right: 0}
   .titulares {grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 40px 24px; margin-top: 32px}
   .indice .titulares li:first-child {padding-bottom: 40px}
