@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from datetime import datetime, timezone
-from ejecutar import fecha_parseada, noticias, academicos, texto, cerrar_colgados
+from ejecutar import fecha_parseada, noticias, academicos, texto, cerrar_colgados, run
 from nucleo import es_primaria
 
 class DB:
@@ -24,6 +24,28 @@ class Ejecucion(unittest.TestCase):
         with patch('ejecutar.recoger_fuente',return_value=items), patch('ejecutar.analizar_noticia',side_effect=analizar):
             n,total,failed=noticias(db,fuentes,[],desde=datetime(2026,11,17,tzinfo=timezone.utc))
         self.assertEqual((n,total,failed),(1,1,0)); self.assertNotIn('fecha',db.insertadas[0])
+
+    def test_la_ventana_recupera_notas_perdidas_sin_repetir_las_vistas(self):
+        google='https://news.google.com/rss/articles/CBMiabc?oc=5'
+        class Base(DB):
+            trabajos=[{'tipo':'noticias','estado':'completado','terminado_en':'2026-12-22T10:06:00+00:00'}]
+            def rows(self, table, select='*'):
+                return {'fuentes':[{'id':'a','peso':1}],'trabajos':self.trabajos,
+                        'candidatos':[{'url':google,'estado':'nuevo'},{'url':'https://test.cl/descartada','estado':'descartado'}]}.get(table,[])
+            def insert(self, table, rows, ignore=False):
+                if table=='candidatos': self.insertadas.extend(rows)
+            def update(self,*_): pass
+        notas={'https://test.cl/solo-dia':'2026-12-22','https://test.cl/durante-la-corrida':'2026-12-22T10:03:00Z','https://test.cl/fuente-caida':'2026-12-21T15:00:00Z',
+               'https://test.cl/normal':'2026-12-22T20:00:00Z',google:'2026-12-22T09:00:00Z','https://test.cl/descartada':'2026-12-22T09:00:00Z','https://test.cl/antigua':'2026-12-10T09:00:00Z'}
+        def correr(db):
+            items=[{'url':u,'titulo':u,'fecha':f,'fuente_id':'a'} for u,f in notas.items()]
+            with patch.dict('os.environ',{'SUPABASE_URL':'https://prueba.test','SUPABASE_SERVICE_ROLE_KEY':'x'},clear=True), patch('ejecutar.Supabase',return_value=db), patch('ejecutar.recoger_fuente',return_value=items), patch('ejecutar.analizar_noticia',side_effect=lambda i,_:{**i,'fuente_primaria':None}):
+                run('noticias','yo')
+            return {i['url'].rsplit('/',1)[1] for i in db.insertadas}
+        nuevas={'solo-dia','durante-la-corrida','fuente-caida','normal'}
+        self.assertEqual(correr(Base()),nuevas)
+        primera=Base(); primera.trabajos=[]  # sin corrida anterior no hay corte por fecha
+        self.assertEqual(correr(primera),nuevas|{'antigua'})
 
     def test_academico_deduplica_doi_y_no_acepta_enlaces_caidos(self):
         db=DB(); works=[{'titulo':'Nuevo','doi':'10.1/nuevo'},{'titulo':'Ya visto','doi':'10.1/visto'},{'titulo':'Caído','doi':'10.1/caido'},{'titulo':'sin doi','doi':None}]

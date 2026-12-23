@@ -19,6 +19,9 @@ const COOKIE_SECRET = SALA_PASSWORD
   ? crypto.createHmac('sha256', SALA_PASSWORD).update('nucleo-ia:sala-gate:v1').digest()
   : null;
 
+// Direcciones que redirigen al dominio canónico, con la misma ruta.
+const ALIAS = new Set(['www.nucleo-ia.cl', 'web-production-fa22a038.up.railway.app']);
+
 const attempts = new Map();
 
 const MIME = {
@@ -59,11 +62,8 @@ function baseHeaders(isSala) {
 }
 
 function getClientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.length > 0) {
-    return xff.split(',')[0].trim();
-  }
-  return req.socket.remoteAddress || 'unknown';
+  // La pone el borde de Railway. X-Forwarded-For puede traer valores inventados por el cliente.
+  return req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown';
 }
 
 function isRateLimited(ip) {
@@ -250,9 +250,8 @@ function sendStatic(req, res, filePath, isSala) {
     const rel = '/' + path.relative(ROOT, filePath).split(path.sep).join('/');
     if (rel.startsWith('/assets/')) {
       headers['Cache-Control'] = 'public, max-age=86400';
-    } else if (ext === '.css' || ext === '.js') {
-      headers['Cache-Control'] = 'public, max-age=604800';
     } else {
+      // Incluye CSS y JS: una versión nueva se ve en minutos aunque nadie cambie el `?v=`.
       headers['Cache-Control'] = 'public, max-age=300';
     }
   }
@@ -294,7 +293,7 @@ function sendStatic(req, res, filePath, isSala) {
 const server = http.createServer(async (req, res) => {
   try {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
-    if (host === 'www.nucleo-ia.cl') {
+    if (ALIAS.has(host)) {
       res.writeHead(301, {
         ...baseHeaders(false),
         Location: `https://nucleo-ia.cl${req.url || '/'}`,
@@ -306,7 +305,8 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
     let pathname;
     try {
-      pathname = decodeURIComponent(url.pathname);
+      // Normalizada, la ruta que decide la puerta es la misma que se sirve: `/%2Fsala/` equivale a `/sala/`.
+      pathname = path.posix.normalize(decodeURIComponent(url.pathname));
     } catch {
       res.writeHead(400, baseHeaders(false));
       res.end('Bad Request');

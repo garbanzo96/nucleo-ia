@@ -21,6 +21,7 @@ Para revisar las pruebas desde la raíz del sitio:
 PYTHONPATH=agentes python3 -m unittest discover -s agentes/tests -v
 PYTHONPATH=agentes python3 agentes/ejecutar.py --ejemplo
 node --test sala/supabase/functions/tests/*.test.mjs
+node --test sala/tests/servidor.test.mjs   # puerta de contraseña y sitio público
 NODE_PATH=$(npm root -g) node --test sala/tests/interfaz.test.cjs   # requiere jsdom global
 PGLITE_DIR=/private/tmp/nucleo-pglite node --test sala/tests/integracion_db.test.mjs
 ```
