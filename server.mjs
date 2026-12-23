@@ -306,7 +306,8 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
     let pathname;
     try {
-      pathname = decodeURIComponent(url.pathname);
+      // Normalizada, la ruta que decide la puerta es la misma que se sirve: `/%2Fsala/` equivale a `/sala/`.
+      pathname = path.posix.normalize(decodeURIComponent(url.pathname));
     } catch {
       res.writeHead(400, baseHeaders(false));
       res.end('Bad Request');
