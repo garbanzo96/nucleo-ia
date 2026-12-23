@@ -137,6 +137,13 @@ test('migraciones y políticas de la sala', {skip: !dir && 'Falta PGLITE_DIR'}, 
     const post = (await db.query('select estado, url_web, publicado_en is not null fecha from public.posts where id = $1', [id])).rows[0];
     assert.deepEqual(post, {estado: 'publicado', url_web: 'https://garbanzo96.github.io/nucleo-ia/notas/x/', fecha: true});
     assert.equal(await rpc('select public.tomar_publicacion($1, 1)', [otro]), true, 'el bloqueo quedó libre');
+    assert.equal((await db.query('select tomado_en is not null t from public.publicacion_lock')).rows[0].t, true);
+    // Una corrección publicada conserva la fecha original.
+    assert.equal(await rpc('select public.soltar_publicacion($1, false)', [otro]), true);
+    await db.query(`update public.posts set estado = 'aprobado', revision = 4, publicado_en = '2026-01-02' where id = $1`, [id]);
+    assert.equal(await rpc('select public.tomar_publicacion($1, 4)', [id]), true);
+    assert.equal(await rpc('select public.soltar_publicacion($1, true, $2)', [id, 'https://nucleo-ia.cl/notas/x/']), true);
+    assert.equal((await db.query(`select publicado_en::date::text f from public.posts where id = $1`, [id])).rows[0].f, '2026-01-02');
     await falla(db.query(`update public.posts set estado = 'otro' where id = $1`, [otro]), /posts_estado_check/);
   });
   await db.close();

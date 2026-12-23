@@ -15,7 +15,7 @@ async function rotacionLibre(db: any, formato: string, gancho: string) {
   const c = Object.fromEntries(conf.data.map((x: any) => [x.clave, x.valor])) as any;
   const formatos: string[] = Array.isArray(c.formatos) ? c.formatos : [];
   const n = Number.isSafeInteger(c.rotacion?.ultimos) ? c.rotacion.ultimos : 0;
-  const rec = n ? ((await db.from('posts').select('formato,tipo_gancho').eq('estado', 'publicado').order('publicado_en', { ascending: false }).limit(n)).data ?? []) : [];
+  const rec = n ? ((await db.from('posts').select('formato,tipo_gancho').not('publicado_en', 'is', null).order('publicado_en', { ascending: false }).limit(n)).data ?? []) : [];
   const usadosF = new Set(rec.map((p: any) => p.formato)), usadosG = new Set(rec.map((p: any) => p.tipo_gancho));
   const f = formatos.includes(formato) && !usadosF.has(formato) ? formato : formatos.find(x => !usadosF.has(x)) ?? formato;
   const g = tiposGancho.includes(gancho) && !usadosG.has(gancho) ? gancho : tiposGancho.find((x: string) => !usadosG.has(x)) ?? gancho;
