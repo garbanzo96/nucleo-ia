@@ -49,10 +49,12 @@ export function paginaNota(post,fuente,slug){
   const slides=post.laminas.map((l,i)=>`<figure><img src="./lamina-${String(i+1).padStart(2,'0')}.jpg?v=${post.revision||1}" alt="${esc(l.alt)}"><figcaption><h2>${esc(l.titulo)}</h2><p>${esc(l.cuerpo)}</p><small>${esc(l.fuente)}</small></figcaption></figure>`).join('');
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(post.laminas[0].titulo)} · Núcleo IA</title><meta name="description" content="${esc(post.descripcion.slice(0,160))}"><link rel="stylesheet" href="../../styles.css"><style>main{max-width:850px;margin:4rem auto;padding:0 1.5rem}figure{margin:2rem 0}figure img{max-width:540px}figcaption{padding:1rem 0}p{white-space:pre-wrap}small{color:#a8b5c7}</style></head><body><main><p><a href="../">Notas</a></p><h1>${esc(post.laminas[0].titulo)}</h1><p>${esc(post.descripcion)}</p>${slides}<h2>Fuente primaria</h2><p>${esc(referencia)}</p><p><a href="${esc(fuente.url)}">Leer la fuente ↗</a></p>${post.credito_imagen?.trim()?`<p>Crédito de imagen: ${esc(post.credito_imagen)}</p>`:''}</main></body></html>`;
 }
+// Hasta 220 caracteres contando «…», sin partir palabras.
+const resumir=s=>{const t=s.replace(/\s+/g,' ').trim();return t.length<=220?t:t.slice(0,220).replace(/\s+\S*$/,'').slice(0,219)+'…'};
 // Una corrección reemplaza su entrada sin moverla; una nota nueva entra primera. Una nota nueva con un id que ya existe es un error.
 export function entradaIndice(index,post){
   const fecha=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(post.publicado_en?new Date(post.publicado_en):new Date());
-  const nota={slug:post.id,titulo:post.laminas[0].titulo,fecha,resumen:post.descripcion.replace(/\s+/g,' ').trim().slice(0,220)},i=index.findIndex(n=>n.slug===post.id);
+  const nota={slug:post.id,titulo:post.laminas[0].titulo,fecha,resumen:resumir(post.descripcion)},i=index.findIndex(n=>n.slug===post.id);
   if(i<0)return [nota,...index];
   if(!post.publicado_en)throw Error('Ya existe una nota con este identificador');
   return index.with(i,nota);

@@ -66,5 +66,7 @@ test('una corrección conserva su lugar en el índice; una nota nueva no pisa a 
  assert.deepEqual(entradaIndice(index,con('c','C')).map(n=>n.slug),['c','b','a']);
  assert.deepEqual(entradaIndice(index,con('a','A corregida','2026-12-01T01:00:00Z')),[{slug:'b',titulo:'B'},{slug:'a',titulo:'A corregida',fecha:'2026-11-30',resumen:'Un resumen'}]);
  assert.throws(()=>entradaIndice(index,con('a','Otra')),/Ya existe/);
+ const resumen=descripcion=>entradaIndice([],{...con('c','C'),descripcion})[0].resumen;
+ assert.equal(resumen('x'.repeat(220)),'x'.repeat(220));assert.equal(resumen('palabra '.repeat(40)),'palabra '.repeat(27).trim()+'…');assert.equal(resumen('x'.repeat(300)).length,220);
  assert.match(paginaNota({...post(),revision:4},fuente,'a'),/lamina-01\.jpg\?v=4/);
 });
