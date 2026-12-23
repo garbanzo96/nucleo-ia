@@ -209,3 +209,24 @@ test('el respaldo local no guarda referencias a fotos que no se subieron',async(
  const r=()=>JSON.parse(w.localStorage.getItem('nucleo-sala-respaldo')).post;assert.equal(r().imagen_privada,null);
  await d.getElementById('guardar-post').onclick();d.getElementById('credito').oninput();assert.match(r().imagen_privada,/^fondos/);
 });
+
+test('una nota publicada se corrige: guardar abre la corrección, exige aprobar y el sitio se comprueba',async()=>{
+ const {w,db,calls}=setup(),d=w.document,$=id=>d.getElementById(id),inv=db.functions.invoke;let enLinea=true;
+ db.functions.invoke=async(n,o)=>{if(n==='publicar_web'){calls.push({name:n,body:o.body});return {data:o.body.comprobar?{estado:'publicado',en_linea:enLinea,url:'https://nucleo-ia.cl/notas/x/'}:{estado:'publicado',url:'https://nucleo-ia.cl/notas/x/'}}}if(n==='aprobar_post'&&o.body.solo_vista)return {data:{html:'<link href="../../styles.css"><img src="./lamina-01.jpg?v=1">'}};return inv(n,o)};
+ await $('guardar-post').onclick();assert($('ver-nota').disabled);w.__test.prepareFake();
+ await $('ver-nota').onclick();assert.equal($('vista-nota').hidden,false);assert.match($('vista-nota').srcdoc,/"\.\.\/styles\.css".*data:image\/jpeg;base64,ZmFrZQ==/);assert.equal(w.__test.getPost().estado,'borrador');
+ await $('aprobar').onclick();assert($('vista-nota').hidden);await $('publicar-web').onclick();await new Promise(r=>setTimeout(r,0));
+ assert.match($('estado-web').textContent,/ya está visible/);assert.match($('estado-web').querySelector('a').href,/nucleo-ia\.cl\/notas\/x\/\?v=1$/);assert($('publicar-web').disabled);assert($('guardar-post').disabled);
+ $('titulo').value='Título corregido';$('titulo').dispatchEvent(new w.Event('input'));
+ assert(!$('guardar-post').disabled);assert.match($('estado-post').textContent,/Corrección/);assert.match($('estado-web').textContent,/sigue en el sitio/);
+ await $('guardar-post').onclick();assert.equal(w.__test.getPost().revision,2);assert($('publicar-web').disabled);assert.match($('publicar-web').textContent,/corrección/);
+ w.__test.prepareFake();await $('aprobar').onclick();enLinea=false;w.__test.getPost().estado='publicado';await $('comprobar-web').onclick();assert.match($('estado-web').textContent,/todavía no muestra/);
+});
+test('una publicación a medias se ve en la lista y comprobar la cierra según lo que haya en GitHub',async()=>{
+ const {w,db,rows,setServer}=setup(),d=w.document,$=id=>d.getElementById(id),inv=db.functions.invoke;let estado='aprobado';
+ db.functions.invoke=async(n,o)=>{if(n!=='publicar_web')return inv(n,o);if(!o.body.comprobar){rows.posts=[{...rows.posts[0],estado:'publicando'}];return {error:{context:{status:503,clone:()=>({json:async()=>({error:'No se sabe'})})}}}}rows.posts=[{...rows.posts[0],estado}];return {data:{estado,en_linea:estado==='publicado',url:'https://nucleo-ia.cl/notas/x/'}}};
+ await $('guardar-post').onclick();w.__test.prepareFake();await $('aprobar').onclick();
+ await $('publicar-web').onclick();assert.match($('notice').textContent,/No se sabe/);assert.match($('post-lista').textContent,/publicando/);assert.match($('estado-web').textContent,/a medias/);assert($('publicar-web').disabled);assert($('guardar-post').disabled);
+ await $('comprobar-web').onclick();assert.equal(w.__test.getPost().estado,'aprobado');assert(!$('publicar-web').disabled);
+ await $('publicar-web').onclick();estado='publicado';await $('comprobar-web').onclick();assert.equal(w.__test.getPost().estado,'publicado');assert.match($('estado-web').textContent,/ya está visible/);
+});

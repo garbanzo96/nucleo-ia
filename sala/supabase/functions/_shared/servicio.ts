@@ -38,7 +38,7 @@ export async function contexto(db: any, formato: string, gancho: string, rotar =
   const missing=await db.from('posts').select('id',{count:'exact',head:true}).eq('estado','publicado').is('publicado_en',null);
   if(missing.error)throw new Error('Falta aplicar la migración de fecha de publicación');
   if(missing.count)throw new Error('Hay publicaciones sin fecha de publicación; completa sus fechas antes de generar');
-  const recent=await db.from('posts').select('formato,tipo_gancho,publicado_en').eq('estado','publicado').order('publicado_en',{ascending:false}).limit(n||1);
+  const recent=await db.from('posts').select('formato,tipo_gancho,publicado_en').not('publicado_en','is',null).order('publicado_en',{ascending:false}).limit(n||1);
   if(recent.error)throw new Error('No se pudo comprobar la rotación');
   const anteriores=rotar?rotacion(formato,gancho,n?recent.data:[],n):(n?recent.data:[]);
   const voz=await db.from('posts').select('formato,tipo_gancho,descripcion,laminas,diff').in('estado',['aprobado','publicado']).order('aprobado_en',{ascending:false,nullsFirst:false}).limit(10);

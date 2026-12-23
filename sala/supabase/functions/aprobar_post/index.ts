@@ -10,8 +10,9 @@ Deno.serve(async req=>{
  try{
   const b=await leerBody(req),db=adminClient(),post=await datosPost(db,b.id);
   if(post.estado!=='borrador'||post.revision!==b.revision)throw Error('El borrador cambió. Ábrelo de nuevo desde la lista');
-  validarChecklist(post,b.nombre);const cuenta=await cuentaInstagram(client);if(!post.fuente_primaria)throw Error('Falta el enlace de la fuente');const ctx=await contexto(client,post.formato,post.tipo_gancho),fuente=await cargarFuente(post.fuente_primaria);
-  validarPost(post,fuente,ctx.config.lista_negra);await comprobarDoi(fuente.doi);paginaNota(post,fuente,post.id);
+  if(b.solo_vista!==true)validarChecklist(post,b.nombre);const cuenta=await cuentaInstagram(client);if(!post.fuente_primaria)throw Error('Falta el enlace de la fuente');const ctx=await contexto(client,post.formato,post.tipo_gancho,!post.publicado_en),fuente=await cargarFuente(post.fuente_primaria);
+  validarPost(post,fuente,ctx.config.lista_negra);await comprobarDoi(fuente.doi);const html=paginaNota(post,fuente,post.id);
+  if(b.solo_vista===true)return reply({html});
   if(!Array.isArray(b.imagenes)||b.imagenes.length!==post.laminas.length)throw Error('Faltan imágenes');
   const images=b.imagenes.map((data:string)=>leerJpegCompleto(data,jpeg.decode));if(images.reduce((n:number,x:Uint8Array)=>n+x.length,0)>9_000_000)throw Error('Imágenes demasiado grandes');
   const nonce=crypto.randomUUID(),manifest=[];
