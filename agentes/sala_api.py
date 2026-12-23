@@ -55,8 +55,8 @@ class SalaApi:
             if len(batch) < 1000: return result
             offset += len(batch)
 
-    def insert(self, table, rows, ignore=False):
-        if rows: self.request('POST', table, rows, 'resolution=ignore-duplicates,return=minimal' if ignore else 'return=minimal')
+    def insert(self, table, rows, unica=None):
+        if rows: self.request('POST', f'{table}?on_conflict={unica}' if unica else table, rows, 'resolution=ignore-duplicates,return=minimal' if unica else 'return=minimal')
 
     def update(self, table, row_id, values):
         self.request('PATCH', table + '?id=eq.' + str(row_id), values, 'return=minimal')

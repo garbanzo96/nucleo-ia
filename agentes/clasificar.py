@@ -13,7 +13,10 @@ def generar(modelo, instrucciones, datos):
     text=json.dumps(datos,ensure_ascii=False)
     if proveedor=='sala':  # IA de la sala (Gemini), vía radar_api
         if not sala_api.activa(): return None
-        return (sala_api.llamar({'op':'generar','instrucciones':system,'datos':datos,'tarea':modelo.get('tarea','filtrar')}) or {}).get('resultado')
+        resultado=(sala_api.llamar({'op':'generar','instrucciones':system,'datos':datos,'tarea':modelo.get('tarea','filtrar')}) or {}).get('resultado')
+        # A veces el modelo responde una lista: es un pedido fallido, y quien llama ya sabe reintentar o seguir sin él.
+        if resultado is not None and not isinstance(resultado,dict): raise RuntimeError('La IA no respondió un objeto JSON')
+        return resultado
     if proveedor=='gemini':
         key=os.environ.get('GEMINI_API_KEY')
         if not key or os.environ.get('GEMINI_FREE_TIER_CONFIRMED')!='true': return None
