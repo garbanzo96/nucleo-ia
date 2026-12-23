@@ -8,7 +8,9 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
 
 ## Publicar
 
-**Hoy fusionar en `main` no actualiza el sitio.** El servicio no tiene disparador de GitHub, así que las notas que publica la sala tampoco llegan solas. Mientras siga así, después de cada cambio en `main`:
+Railway despliega solo cada commit de `main`, incluidas las notas que publica la sala. No espera las pruebas de GitHub: fusiona solo cuando estén en verde.
+
+Si un despliegue no parte, se puede pedir a mano:
 
 - En Railway, abre el servicio `web`, presiona `Cmd + K` y elige **Deploy Latest Commit**. *(Según la documentación de Railway; no probado aquí.)*
 - O por terminal, con el SHA completo del commit. *(Es la llamada con que se desplegó el sitio el 22-12-2026.)*
@@ -17,11 +19,10 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
   railway api 'mutation { serviceInstanceDeployV2(serviceId: "01d8f755-58e5-46ea-9615-ff1717062698", environmentId: "a1020245-6b60-4a94-8621-4ee7c26fd26e", commitSha: "SHA") }'
   ```
 
-### Activar el despliegue automático (una sola vez, pendiente)
+### Si el despliegue automático deja de funcionar
 
-1. En Railway: `web` → Settings → Source. Elige la rama `main` y activa el despliegue automático (**Enable**).
-2. Si no deja, falta el permiso en GitHub: garbanzo96, dueño del repositorio, instala la [app de Railway](https://github.com/apps/railway-app/installations/new) solo para `nucleo-ia`. Luego se repite el paso 1.
-3. Comprueba con un commit de garbanzo96 y con una nota publicada desde la sala que aparezca un despliegue nuevo sin intervenir. Después borra de este archivo el aviso de arriba.
+1. En GitHub, garbanzo96, dueño del repositorio, revisa que la [app de Railway](https://github.com/settings/installations) siga instalada, con acceso a `nucleo-ia` y sin permisos pendientes.
+2. En Railway: `web` → Settings → Source. La rama debe ser `main` y el despliegue automático debe estar activo (**Enable**).
 
 ### Ajustes que viven en Railway
 
