@@ -21,6 +21,8 @@ const COOKIE_SECRET = SALA_PASSWORD
 
 // Direcciones que redirigen al dominio canónico, con la misma ruta.
 const ALIAS = new Set(['www.nucleo-ia.cl', 'web-production-fa22a038.up.railway.app']);
+// Dirección propia del radar: abre la sala y nada más del sitio.
+const HOST_RADAR = 'radar.nucleo-ia.cl';
 
 const attempts = new Map();
 
@@ -319,6 +321,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     const isSala = pathname === '/sala' || pathname.startsWith('/sala/');
+
+    // La sala usa /assets/ y /base.css, que pide tipografías del mismo dominio; el resto vive solo en el canónico.
+    if (host === HOST_RADAR && !isSala && pathname !== '/base.css' && !pathname.startsWith('/assets/')) {
+      res.writeHead(302, {
+        ...baseHeaders(true),
+        Location: pathname === '/' ? '/sala/' : `https://nucleo-ia.cl${req.url}`,
+      });
+      res.end();
+      return;
+    }
 
     if (isSala) {
       if (!EXPECTED_HASH) {

@@ -1,6 +1,8 @@
 # Publicar, verificar y revertir
 
-`nucleo-ia.cl` se sirve desde Railway: proyecto `nucleo-ia`, servicio `web`, entorno `production`. Railway construye el `Dockerfile` de `main` y ejecuta `server.mjs`. El DNS está en Cloudflare solo como DNS (nube gris) y Railway renueva el certificado.
+`nucleo-ia.cl` se sirve desde Railway: proyecto `nucleo-ia`, servicio `web`, entorno `production`. Railway construye el `Dockerfile` de `main` y ejecuta `server.mjs`. El DNS está en Cloudflare solo como DNS (nube gris) y Railway renueva el certificado. La excepción es `www`: lo redirige Cloudflare (nube naranja, Rules → Redirect Rules), porque el plan Hobby de Railway admite 2 dominios por servicio y los usan `nucleo-ia.cl` y `radar`.
+
+`radar.nucleo-ia.cl` usa el mismo servicio: abre la sala, cuya primera pestaña es el radar, con la misma contraseña. Las demás rutas redirigen a `nucleo-ia.cl`.
 
 Cada paso indica si se probó. Última revisión: 23-12-2026.
 
@@ -37,7 +39,7 @@ Revisa páginas, redirecciones, certificados, la puerta de `/sala/` y que lo pub
 
 - **«es el de main» falla:** falta desplegar, el despliegue falló o aún no termina. Espera dos minutos y repite.
 - **Todo responde `000`:** el sitio no contesta. Revisa los registros del despliegue y revierte.
-- **Falla un certificado:** revisa el dominio en Railway → Settings → Networking antes de tocar Cloudflare.
+- **Falla un certificado:** revisa el dominio en Railway → Settings → Networking antes de tocar Cloudflare. El de `www` lo emite Cloudflare.
 
 La herramienta no ve los cambios de `server.mjs`. Para saber qué commit está activo, míralo en Railway → `web` → Deployments. Entrar a la sala con la contraseña también se comprueba a mano.
 
@@ -81,4 +83,4 @@ Para retirar una nota publicada, revierte su commit `Publicar nota …`. La sala
 
 - `Dockerfile` publica todo el repositorio salvo lo que excluye `.dockerignore`. Agrega ahí cualquier archivo nuevo que no sea del sitio.
 - Los borradores no pasan por este servidor: están en Supabase. El 23-12-2026, sin sesión, las tablas de la sala respondieron 401 y los buckets no listaron archivos.
-- Mantén Cloudflare en «solo DNS». Con el proxy activo habría una segunda caché que vaciar y habría que revisar el límite de intentos de la sala, que usa la IP que informa Railway.
+- Mantén Cloudflare en «solo DNS», salvo `www`. Con el proxy activo habría una segunda caché que vaciar y habría que revisar el límite de intentos de la sala, que usa la IP que informa Railway.

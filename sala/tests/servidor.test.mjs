@@ -47,6 +47,15 @@ test('los alias redirigen al dominio canónico y conservan la ruta',async()=>{
  // El healthcheck de Railway llega con este host y exige un 2xx.
  assert.equal((await pedir('/',{headers:{host:'healthcheck.railway.app'}})).status,200);
 });
+test('radar.nucleo-ia.cl abre la sala con contraseña y no duplica el sitio',async()=>{
+ const headers={host:'radar.nucleo-ia.cl'},ir=ruta=>pedir(ruta,{headers});
+ assert.equal((await ir('/')).headers.location,'/sala/');
+ for(const ruta of ['/sala/','/%2Fsala/sala.js'])assert.equal((await ir(ruta)).status,401,ruta);
+ assert.equal((await ir('/assets/logo.svg')).status,200);
+ // Redirigida, el navegador bloquearía sus tipografías por venir de otro dominio.
+ assert.equal((await ir('/base.css')).headers.location,undefined);
+ const r=await ir('/notas/?a=1');assert.equal(r.status,302);assert.equal(r.headers.location,'https://nucleo-ia.cl/notas/?a=1');
+});
 test('CSS y JS se revalidan en minutos y con ETag',async()=>{
  for(const ruta of ['/styles.css?v=5','/app.js']){
   const r=await pedir(ruta);assert.equal(r.headers['cache-control'],'public, max-age=300',ruta);
