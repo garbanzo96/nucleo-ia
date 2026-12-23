@@ -17,7 +17,9 @@ if [[ "$base" == https://nucleo-ia.cl ]]; then
   for alias in http://nucleo-ia.cl https://www.nucleo-ia.cl https://web-production-fa22a038.up.railway.app; do
     revisa "$alias redirige" '301 https://nucleo-ia.cl/notas/' "$(pide "$alias/notas/" '%{http_code} %{redirect_url}')"
   done
-  for sitio in nucleo-ia.cl www.nucleo-ia.cl; do
+  revisa 'radar.nucleo-ia.cl abre la sala' '302 https://radar.nucleo-ia.cl/sala/' "$(pide https://radar.nucleo-ia.cl/ '%{http_code} %{redirect_url}')"
+  revisa 'radar.nucleo-ia.cl/sala/ pide contraseña' '401 no-store' "$(pide https://radar.nucleo-ia.cl/sala/ '%{http_code} %header{cache-control}')"
+  for sitio in nucleo-ia.cl www.nucleo-ia.cl radar.nucleo-ia.cl; do
     openssl s_client -connect $sitio:443 -servername $sitio </dev/null 2>/dev/null | openssl x509 -noout -checkend 1209600 >/dev/null 2>&1
     revisa "certificado de $sitio con más de 14 días" 0 $?
   done
