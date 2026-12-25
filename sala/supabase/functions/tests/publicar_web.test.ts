@@ -1,14 +1,33 @@
 // Ejecuta publicar_web entera, con Supabase y GitHub simulados: lo que importa es cuándo suelta el bloqueo.
 import assert from 'node:assert/strict';
-import jpeg from 'npm:jpeg-js@0.4.4';
 import { arxivFuente } from '../_shared/editorial.mjs';
 import { huellaPost, sha256 } from '../_shared/publicacion.mjs';
 
+// JPEG baseline válido de 1080×1350 (escala de grises, 1 componente, bloques DCT en cero):
+// cumple ISO/IEC 10918-1 y pasa leerJpegCompleto(..., jpeg.decode) con tolerantDecoding:false sin codificar 5,8 MB RGBA en JS puro.
+function jpegGrisValido(w: number, h: number) {
+  const bytes: number[] = [
+    0xff, 0xd8, // SOI
+    0xff, 0xdb, 0x00, 67, 0x00, ...Array(64).fill(1), // DQT tabla 0
+    0xff, 0xc0, 0x00, 11, 8, (h >> 8) & 0xff, h & 0xff, (w >> 8) & 0xff, w & 0xff, 1, 1, 0x11, 0, // SOF0
+    0xff, 0xc4, 0x00, 20, 0x00, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x00, // DHT DC 0
+    0xff, 0xc4, 0x00, 20, 0x10, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x00, // DHT AC 0 (EOB)
+    0xff, 0xda, 0x00, 8, 1, 1, 0x00, 0, 63, 0, // SOS
+  ];
+  const bloques = Math.ceil(w / 8) * Math.ceil(h / 8);
+  const scanLen = Math.ceil((bloques * 2) / 8);
+  const out = new Uint8Array(bytes.length + scanLen + 2);
+  out.set(bytes);
+  out[out.length - 2] = 0xff;
+  out[out.length - 1] = 0xd9; // EOI
+  return out;
+}
+
 const id = '11111111-1111-4111-8111-111111111111', arxiv = 'https://arxiv.org/abs/2401.12345', sha = (c: string) => c.repeat(40);
 const xml = `<feed><entry><id>http://arxiv.org/abs/2401.12345v1</id><published>2024-01-01T00:00:00Z</published><title>Estudio</title><summary>${'Un resumen suficientemente largo. '.repeat(3)}</summary><author><name>Autora</name></author></entry></feed>`;
-const foto = new Uint8Array(jpeg.encode({ data: new Uint8Array(1080 * 1350 * 4), width: 1080, height: 1350 }, 50).data);
-const imagenes = Array(6).fill({ path: `aprobaciones/${id}/n/01.jpg`, sha256: await sha256(foto) });
-const base: any = { id, revision: 2, formato: 'historia', tipo_gancho: 'cifra concreta', laminas: Array(6).fill({ titulo: 'Título', cuerpo: 'Texto', fuente: 'arXiv', alt: 'Texto' }), descripcion: 'Texto', credito_imagen: '', checklist: { fuente_leida: true, cifras_verificadas: true, sin_marcadores: true }, fuente_primaria: arxiv, imagen_privada: null, encuadre: 50, oscurecimiento: 20, publicado_en: null, aprobado_por: 'Ana', imagenes_aprobadas: imagenes };
+const foto = jpegGrisValido(1080, 1350);
+const imagenes = Array(2).fill({ path: `aprobaciones/${id}/n/01.jpg`, sha256: await sha256(foto) });
+const base: any = { id, revision: 2, formato: 'historia', tipo_gancho: 'cifra concreta', laminas: Array(2).fill({ titulo: 'Título', cuerpo: 'Texto', fuente: 'arXiv', alt: 'Texto' }), descripcion: 'Texto', credito_imagen: '', checklist: { fuente_leida: true, cifras_verificadas: true, sin_marcadores: true }, fuente_primaria: arxiv, imagen_privada: null, encuadre: 50, oscurecimiento: 20, publicado_en: null, aprobado_por: 'Ana', imagenes_aprobadas: imagenes };
 base.aprobacion = { revision: 2, usuario: 'Ana', fuente: arxiv, fuente_datos: arxivFuente(xml, '2401.12345'), contenido_sha256: await huellaPost(base), imagenes };
 
 for (const [k, v] of Object.entries({ SUPABASE_URL: 'http://sala.test', SUPABASE_ANON_KEY: 'x', SUPABASE_SERVICE_ROLE_KEY: 'x', GITHUB_PUBLICAR_TOKEN: 'x', ENABLE_WEB_PUBLICATION: 'true' })) Deno.env.set(k, v);

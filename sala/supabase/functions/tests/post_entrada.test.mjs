@@ -1,8 +1,21 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire} from 'node:module';import * as editorial from '../_shared/editorial.mjs';import * as publicacion from '../_shared/publicacion.mjs';import * as fondo from '../_shared/fondo.mjs';
-const require=createRequire(import.meta.url),ts=require('typescript');
-const source=fs.readFileSync(new URL('../_shared/posts.ts',import.meta.url),'utf8');
-const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const m={exports:{}};new Function('require','exports','module',compiled)(name=>name==='npm:@supabase/supabase-js@2.49.8'?{createClient(){}}:name==='./editorial.mjs'?editorial:name==='./publicacion.mjs'?publicacion:name==='./fondo.mjs'?fondo:require(name),m.exports,m);
+import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire,registerHooks} from 'node:module';import * as editorial from '../_shared/editorial.mjs';import * as publicacion from '../_shared/publicacion.mjs';import * as fondo from '../_shared/fondo.mjs';
+let postsExports;
+if(typeof registerHooks==='function'){
+ const hooks=registerHooks({
+  resolve(specifier,ctx,next){
+   if(specifier==='npm:@supabase/supabase-js@2.49.8')return {url:'data:text/javascript,export function createClient(){}',shortCircuit:true};
+   return next(specifier,ctx);
+  },
+ });
+ try{postsExports=await import('../_shared/posts.ts')}finally{hooks.deregister()}
+}else{
+ const require=createRequire(import.meta.url),ts=require('typescript');
+ const source=fs.readFileSync(new URL('../_shared/posts.ts',import.meta.url),'utf8');
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const m={exports:{}};new Function('require','exports','module',compiled)(name=>name==='npm:@supabase/supabase-js@2.49.8'?{createClient(){}}:name==='./editorial.mjs'?editorial:name==='./publicacion.mjs'?publicacion:name==='./fondo.mjs'?fondo:require(name),m.exports,m);
+ postsExports=m.exports;
+}
+const m={exports:postsExports};
 const fuente={titulo:'Estudio',resumen:'Analizó 20 casos.',url:'https://arxiv.org/abs/2401.12345'};
 const base={formato:'paper en simple',tipo_gancho:'cifra concreta',laminas:[{titulo:'Hallazgo',cuerpo:'Analizó 20 casos.',fuente:'arXiv',alt:'Hallazgo'}],descripcion:'Analizó 20 casos.',credito_imagen:'Una autora',checklist:{}};
 const ganchos=[{tipo:'cifra concreta',texto:'Analizó 20 casos.'}],sugerencia_imagen={mostrar:'Una persona leyendo',busqueda:'person reading',prompt_ia:'Una persona leyendo, estilo editorial, 4:5'};

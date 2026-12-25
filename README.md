@@ -8,6 +8,12 @@ Los ejemplos son simulaciones. La propuesta de 2027 está sujeta a financiamient
 
 ## Desarrollo
 
+Para correr toda la suite local de pruebas y sintaxis en paralelo (Python, Node, PGlite y Deno, con dependencias cacheadas fuera del repositorio):
+
+```sh
+make          # o ./pruebas.sh
+```
+
 Desde la raíz del repositorio ejecuta `python3 -m http.server 4173 --bind 127.0.0.1` y abre [la portada](http://127.0.0.1:4173/) o [la versión en inglés](http://127.0.0.1:4173/en/).
 
 - Edita `index.html` y `en/index.html` en paralelo. Conserva los identificadores de sección para los enlaces entre idiomas.

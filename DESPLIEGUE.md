@@ -8,7 +8,7 @@ Cada paso indica si se probó. Última revisión: 23-12-2026.
 
 ## Publicar
 
-Railway despliega solo cada commit de `main`, incluidas las notas que publica la sala. No espera las pruebas de GitHub: fusiona solo cuando estén en verde.
+Railway despliega solo cada commit de `main`, incluidas las notas que publica la sala. Antes de fusionar o subir cambios, corre la suite local con `make` (o `./pruebas.sh`); el flujo `.github/workflows/pruebas.yml` queda solo para disparo manual.
 
 Si un despliegue no parte, se puede pedir a mano:
 
