@@ -2,7 +2,9 @@
 :root {
   --margen: 24px;
   --barra: 80px;
-  --espacio: clamp(76px, 9vw, 132px);
+  --espacio: clamp(60px, 6.8vw, 96px);
+  --borde: #23405d;
+  --radio-caja: 24px;
 }
 html {scroll-padding-top: var(--barra); scroll-behavior: smooth; scrollbar-color: var(--gris) #000}
 body {font-size: 18px; line-height: 1.55}
@@ -10,7 +12,7 @@ img, canvas {display: block; max-width: 100%}
 h1,h2,h3,p,ol,ul,blockquote,figure {margin: 0; padding: 0}
 h2 {font-size: clamp(36px, 4vw, 54px)}
 h3 {font-size: clamp(21px, 1.8vw, 25px)}
-p {color: var(--lectura); font-family: var(--serif); line-height: 1.6; text-wrap: pretty; max-width: 66ch}
+p {color: var(--lectura); font-family: var(--sans); line-height: 1.5; text-wrap: pretty; max-width: 66ch}
 p + p {margin-top: 1.15em}
 h2 + p {margin-top: 24px}
 h3 + p {margin-top: 10px}
@@ -29,7 +31,7 @@ svg {flex-shrink: 0; vertical-align: middle}
 .fila, #menu, .idiomas, .contacto, .acciones, .boton, footer {display: flex; align-items: center}
 .fila {min-height: var(--barra); gap: 32px; font-size: 15px}
 .marca {margin-right: auto}
-.marca img {width: 152px; height: auto}
+.marca img {width: 160px; height: auto}
 .barra a, footer a, .boton {text-decoration: none}
 #menu {gap: clamp(20px, 2.6vw, 40px); margin-inline: auto; color: #dae1ea}
 #menu a, .idiomas a {display: inline-flex; align-items: center; min-height: var(--control)}
@@ -42,19 +44,41 @@ svg {flex-shrink: 0; vertical-align: middle}
 .contacto, .menu-btn {border: 1px solid var(--borde-control); padding: 0 16px; min-height: var(--control); border-radius: var(--radio); gap: 12px}
 .menu-btn, #menu .mobile-contact {display: none}
 
-/* Portada: el título ocupa el ancho y la cinta queda detrás, como la ilustración de una tapa */
-.portada {position: relative; display: grid; align-items: end; min-height: clamp(600px, calc(100svh - var(--barra)), 860px); padding-block: 48px 64px}
-.intro {position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 36px clamp(32px, 6vw, 80px); align-items: end}
-.portada h1 {grid-column: 1 / -1; font-size: clamp(64px, 11.2vw, 158px); line-height: .95; letter-spacing: -.055em; white-space: nowrap}
-.intro p {font-size: clamp(19px, 1.65vw, 23px); line-height: 1.5; max-width: 46ch; color: #dbe2ea}
-.acciones {gap: clamp(20px, 2.4vw, 36px); font-size: 16px; justify-content: flex-end}
+/* Portada */
+.portada {display: grid; grid-template-columns: 1.12fr 1fr; align-items: center; gap: 16px; padding-block: 16px 28px}
+.portada h1 {font-size: clamp(36px, 5.35vw, 56px); line-height: 1.04}
+.portada h1 span {display: block; color: var(--cian)}
+.intro p {margin-top: 24px; max-width: 45ch; color: #dbe2ea}
+.acciones {margin-top: 32px; gap: clamp(20px, 2.4vw, 36px); font-size: 16px; flex-wrap: wrap}
+.acciones svg, .descarga svg {transform: rotate(90deg)}
 .boton {min-height: var(--control); padding: 0 22px; border-radius: var(--radio); gap: 22px}
 .enlace {display: inline-flex; align-items: center; min-height: var(--control); text-decoration: underline; text-decoration-color: var(--borde-control)}
-.figura {position: absolute; top: 0; right: 0; height: min(82%, 640px); aspect-ratio: 1}
+.figura {position: relative; width: 100%; aspect-ratio: 1}
 .figura:not(.activa) {background: url(assets/cinta.png) center / contain no-repeat}
 canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 .pausa,.selector button {display: grid; place-items: center; width: var(--control); height: var(--control); border: 1px solid var(--borde-control); border-radius: 50%; color: var(--lectura)}
-.pausa {position: absolute; top: 24px; right: 0; background: black; z-index: 2}
+.pausa {position: absolute; bottom: 0; right: 0; background: black; z-index: 2}
+
+/* Webinars */
+#webinars {grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; padding-block: clamp(40px, 5vw, 72px)}
+.datos {font: 15px/1.55 var(--mono); color: var(--cian); margin-top: 14px}
+.datos + h3 {margin-top: 36px}
+.ponente {display: flex; align-items: center; gap: 18px; margin-top: 24px}
+.ponente img {border-radius: 50%; object-fit: cover; flex: none}
+.ponente p {font-size: 16px; color: var(--gris)}
+.ponente strong {color: white}
+#inscripcion {border: 1px solid var(--borde); border-radius: var(--radio-caja); padding: clamp(24px, 3vw, 40px); background: var(--panel) url(assets/puntos-esquina.svg) right top / 145px auto no-repeat}
+#inscripcion p {font-size: 16px}
+#inscripcion fieldset {min-width: 0; margin: 24px 0 0; padding: 0; border: none}
+#inscripcion label {display: flex; font-size: 16px; font-weight: 700}
+#correo {width: 100%; min-height: var(--control); margin-top: 8px; font: inherit; color: white; background: black; border: 1px solid var(--borde-control); border-radius: var(--radio); padding: 10px 14px; caret-color: var(--cian)}
+#inscripcion .consentimiento {gap: 12px; padding-block: 18px; font-size: 15px; font-weight: 400; cursor: pointer}
+.consentimiento input {flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--cian)}
+#inscripcion .boton {width: 100%; justify-content: center; font-size: 16px}
+#inscripcion :disabled .boton {cursor: default; background: var(--gris)}
+#inscripcion .ayuda {font-size: 14px; margin-top: 16px; color: var(--gris)}
+#inscripcion [role=status].error {color: var(--error)}
+#avances .enlace {margin-top: 12px; color: var(--cian)}
 
 /* Titulares: últimas notas en la portada e índice de notas */
 .encabezado {display: flex; align-items: end; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap}
@@ -67,9 +91,8 @@ canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 .titulares time {display: block; margin-top: 12px; color: var(--gris); font-size: 15px}
 
 /* Casos */
-.descarga, .contexto a, #contacto a, footer a {display: inline-flex; align-items: center; gap: 8px}
+.descarga, #contacto a, footer a {display: inline-flex; align-items: center; gap: 8px}
 .descarga {font-size: 15px; color: var(--cian); margin-top: 26px; min-height: var(--control)}
-.descarga svg {transform: rotate(90deg)}
 .pruebas {position: relative; background: var(--panel); border-radius: var(--radio-caja); padding: clamp(24px, 3vw, 42px)}
 .selector {display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px}
 .selector span, article h3 span {font: 14px var(--mono); color: var(--gris)}
@@ -78,7 +101,7 @@ article + article:not([hidden]) {margin-top: 30px}
 .selector:not([hidden]) ~ article {margin-top: 0}
 article h3 {display: flex; align-items: center; gap: 16px; font-size: 18px}
 article h3 span {color: var(--cian)}
-blockquote {font: clamp(23px, 2.2vw, 30px)/1.35 var(--serif); margin-block: 16px 24px; text-wrap: pretty}
+blockquote {font: clamp(23px, 2.2vw, 30px)/1.35 var(--sans); margin-block: 16px 24px; text-wrap: pretty}
 article p {font-size: 17px}
 .translation {margin-top: -14px; color: var(--gris)}
 .respuestas {display: grid; gap: 10px; margin-top: 12px}
@@ -91,28 +114,21 @@ details p {margin-top: 12px}
 details strong {color: white}
 
 /* Método y avances */
-.metodo, .plan ul, .equipo {list-style: none}
+.metodo, .lineas, .equipo {list-style: none}
 .metodo {counter-reset: paso}
 .metodo li {counter-increment: paso; position: relative; padding-left: 54px}
 .metodo li::before {content: counter(paso, decimal-leading-zero); position: absolute; left: 0; top: 1px; color: var(--cian); font: 19px var(--mono)}
-.metodo li + li, .plan li + li {margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--borde)}
+.metodo li + li, .lineas li + li {margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--borde)}
 .metodo li + li::before {top: 29px}
 .nota {color: var(--gris); font-size: 15px}
-.contexto {background: var(--panel); padding-block: calc(var(--espacio) * .7)}
-.contexto p {font-size: clamp(26px, 3vw, 42px); color: white; line-height: 1.3; max-width: 40ch}
-.contexto strong {color: var(--cian); white-space: nowrap}
-.contexto a {font-size: 15px; color: var(--gris); margin-top: 16px; min-height: var(--control)}
-#avances {border: none}
-.plan {margin-top: calc(var(--espacio) * .8); border-top: 1px solid var(--borde); padding-top: calc(var(--espacio) * .8)}
-
 /* Equipo y contacto */
-.equipo {margin-top: 48px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 6%}
-.equipo li {display: grid; gap: 24px; grid-template-columns: clamp(96px, 9vw, 120px) 1fr; border-top: 1px solid var(--borde); padding-block: 36px}
+.equipo {margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 6%}
+.equipo li {display: grid; gap: 24px; grid-template-columns: clamp(80px, 8vw, 100px) 1fr; border-top: 1px solid var(--borde); padding-block: 28px}
 .equipo h3 a {display: inline-block; padding-block: 10px; margin-block: -10px; text-decoration: none}
 .equipo h3 svg {color: var(--gris)}
 .equipo p {font-size: 17px; margin-top: 12px}
 .equipo .rol {color: var(--gris); font-family: var(--sans); font-size: 15px; margin-top: 6px}
-.retrato {background: var(--panel); border-radius: var(--radio); overflow: hidden; aspect-ratio: 1; display: grid; place-items: center}
+.retrato {background: var(--panel); border-radius: 50%; align-self: start; overflow: hidden; aspect-ratio: 1; display: grid; place-items: center}
 .retrato img {width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; filter: grayscale(1); transition: filter .3s}
 .retrato img[src*=gabriel] {object-position: 50% 15%}
 .retrato img[src*=martin] {object-position: 49% 50%}
@@ -127,7 +143,7 @@ footer a {min-height: var(--control)}
 
 /* Notas */
 .nota-titulo {padding-block: clamp(48px, 7vw, 104px) clamp(36px, 4vw, 56px)}
-.nota-titulo h1 {font-size: clamp(40px, 6.4vw, 92px); line-height: 1; letter-spacing: -.045em; max-width: 16ch; overflow-wrap: break-word}
+.nota-titulo h1 {font-size: clamp(36px, 5vw, 56px); line-height: 1; letter-spacing: -.035em; max-width: 16ch; overflow-wrap: break-word}
 .nota-titulo p {margin-top: 24px; font-size: clamp(19px, 1.65vw, 23px); max-width: 46ch}
 .indice {padding-bottom: var(--espacio)}
 .indice .titulares {margin-top: 0}
@@ -161,7 +177,9 @@ footer a {min-height: var(--control)}
 }
 @media (max-width: 960px) {
   .fila {gap: 20px}
-  .marca img {width: 130px}
+  .barra .marca img {width: 136px}
+  #menu {gap: 16px}
+  .portada {padding-block: 48px}
   .acciones {font-size: 15px}
   .boton {padding: 0 17px; gap: 12px}
   .equipo li {grid-template-columns: 80px 1fr; gap: 16px}
@@ -175,13 +193,16 @@ footer a {min-height: var(--control)}
   .barra .contacto {display: none}
   #menu {order: 1; width: 100%; gap: 0; flex-wrap: wrap}
   #menu a {width: 50%}
-  .columnas, .equipo, .intro, .nota-cuerpo, .indice .titulares li:first-child a {grid-template-columns: minmax(0, 1fr)}
-  .portada {min-height: 0; padding-block: 0 48px}
-  .portada h1 {font-size: 12.6vw}
-  .intro {gap: 24px}
-  .acciones {justify-content: flex-start}
-  .figura {position: relative; right: auto; order: -1; width: min(100%, 460px); height: auto; margin: 0 auto -12vw}
-  .pausa {top: 12px; right: 0}
+  .columnas, #webinars, .equipo, .portada, .nota-cuerpo, .indice .titulares li:first-child a {grid-template-columns: minmax(0, 1fr)}
+  .portada {padding-block: 32px 40px; gap: 8px}
+  .intro {max-width: 540px}
+  .portada h1 {font-size: clamp(32px, 10vw, 52px)}
+  .intro p {margin-top: 18px}
+  .acciones {margin-top: 24px}
+  .figura {order: -1; width: min(70vw, 300px); margin-inline: auto}
+  .pausa {right: min(0px, 50% - 50vw + 16px)}
+  #webinars {gap: 32px}
+  .datos + h3 {margin-top: 24px}
   .titulares {grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 40px 24px; margin-top: 32px}
   .indice .titulares li:first-child {padding-bottom: 40px}
   .indice .titulares li:first-child h2 {margin-top: 20px}
@@ -201,6 +222,9 @@ footer a {min-height: var(--control)}
   .retrato {grid-row: 1 / 3}
   .pruebas {padding: 20px}
   .acciones {gap: 16px}
+  #inscripcion {padding: 22px 18px}
+  .ponente {align-items: start; gap: 14px}
+  .datos {font-size: 14px}
   footer {font-size: 14px}
 }
 @media (max-width: 370px) {

@@ -44,6 +44,63 @@
   syncLinks();
   window.addEventListener('hashchange', syncLinks);
 
+  const form = document.querySelector('#inscripcion');
+  if (form) {
+    const fields = form.querySelector('fieldset');
+    const status = form.querySelector('[role=status]');
+    const message = (es, english, error = false) => {
+      status.classList.toggle('error', error);
+      status.textContent = en ? english : es;
+    };
+    const unavailable = () => message(
+      'La inscripción en línea no está disponible. Escríbenos para inscribirte.',
+      'Online registration is unavailable. Email us to sign up.', true);
+    message('Consultando disponibilidad…', 'Checking availability…');
+    fetch(form.action, { signal: AbortSignal.timeout(8000) })
+      .then(r => r.ok && r.json())
+      .then(data => {
+        if (data?.disponible !== true) return unavailable();
+        fields.disabled = false;
+        status.textContent = '';
+      }).catch(unavailable);
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (fields.disabled) return;
+      const email = form.elements.email.value.trim();
+      fields.disabled = true;
+      message('Guardando inscripción…', 'Saving registration…');
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, consentimiento: form.elements.consentimiento.checked, idioma: en ? 'en' : 'es' }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (response.ok && (await response.json()).inscrito === true) {
+          form.reset();
+          fields.hidden = true;
+          message('Tu correo quedó inscrito en el ciclo de webinars.', 'Your email is registered for the webinar series.');
+          status.tabIndex = -1;
+          status.focus({ preventScroll: true });
+          return;
+        }
+        if (response.status === 429) {
+          message('Demasiados intentos. Vuelve a probar en 15 minutos.', 'Too many attempts. Try again in 15 minutes.', true);
+        } else if (response.status === 400) {
+          message('Revisa el correo y el consentimiento.', 'Check your email address and consent.', true);
+        } else {
+          unavailable();
+        }
+      } catch {
+        message('No pudimos confirmar tu inscripción. Inténtalo de nuevo o escríbenos.',
+          'We couldn’t confirm your registration. Try again or email us.', true);
+      } finally {
+        if (!fields.hidden) fields.disabled = false;
+      }
+    });
+  }
+
   // La sala actualiza notas/index.json al publicar; la portada muestra las tres más recientes.
   const notas = document.querySelector('#notas');
   if (!notas) return;
@@ -104,7 +161,7 @@
   });
   function draw() {
     const w = canvas.width, h = canvas.height;
-    const scale = Math.min(w, h) * .138;
+    const scale = Math.min(w, h) * .128;
     const tilt = -.3 + .25 * Math.sin(time * .24);
     const axis = .14 + .20 * Math.sin(time * .16);
     const ca = Math.cos(axis), sa = Math.sin(axis);
@@ -132,7 +189,7 @@
         g.fillStyle = palette[Math.floor(d * 63)];
         g.beginPath();
         g.arc(w / 2 + (x * ca - y1 * sa) * f * scale,
-              h * .48 + (x * sa + y1 * ca) * f * scale,
+              h * .52 + (x * sa + y1 * ca) * f * scale,
               Math.max(.7, scale * (.009 + .024 * d) * f), 0, tau);
         g.fill();
       }

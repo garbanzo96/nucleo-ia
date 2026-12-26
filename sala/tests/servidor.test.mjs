@@ -85,3 +85,55 @@ test('la puerta entrega la sesión de Supabase solo con cookie y nunca la contra
   estado=400;const mal=await sesion({cookie});assert.equal(mal.status,502);assert.deepEqual(await mal.json(),{});
  }finally{p.kill();supabase.close();fs.rmSync(dir,{recursive:true})}
 });
+
+test('sin almacenamiento configurado no se confirman inscripciones',async()=>{
+ const r=await pedir('/api/webinars');
+ assert.deepEqual(JSON.parse(r.texto),{disponible:false});
+ assert.equal((await pedir('/api/webinars',{method:'POST'})).status,503);
+});
+
+test('webinars valida consentimiento, protege la lista y evita duplicados entre idiomas',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'webinars-'));
+ const libre=net.createServer().listen(0,'127.0.0.1');
+ await once(libre,'listening');
+ const port=libre.address().port;
+ libre.close();
+ await once(libre,'close');
+ const p=spawn(process.execPath,[raiz+'server.mjs'],{
+  env:{PORT:String(port),ROOT_DIR:raiz,BIND_ADDRESS:'127.0.0.1',WEBINARS_DIR:dir},
+  stdio:['ignore','pipe','inherit']
+ });
+ t.after(()=>{p.kill();fs.rmSync(dir,{recursive:true})});
+ await once(p.stdout,'data');
+ const url='http://127.0.0.1:'+port+'/api/webinars';
+ const post=(campos={},headers={})=>fetch(url,{
+  method:'POST',headers:{'content-type':'application/json',...headers},
+  body:JSON.stringify({email:' Persona@example.org ',consentimiento:true,idioma:'es',...campos})
+ });
+ assert.deepEqual(await (await fetch(url)).json(),{disponible:true});
+ assert.equal((await post({consentimiento:false})).status,400);
+ assert.equal((await post({consentimiento:'true'})).status,400);
+ assert.equal((await post({email:'sin-correo'})).status,400);
+ assert.equal((await post({idioma:'otro'})).status,400);
+ assert.equal((await post({}, {'content-type':'text/plain'})).status,415);
+ assert.equal((await post({email:'x'.repeat(3000)})).status,413);
+ for(const datos of [{},{email:'persona@example.org',idioma:'en'}]){
+  const respuesta=await post(datos);
+  assert.equal(respuesta.status,200);
+  assert.equal(respuesta.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await respuesta.json(),{inscrito:true});
+ }
+ const {DatabaseSync}=await import('node:sqlite');
+ const db=new DatabaseSync(path.join(dir,'webinars.sqlite'),{readOnly:true});
+ const rows=db.prepare('SELECT * FROM inscripciones').all();
+ db.close();
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].email,'persona@example.org');
+ assert.equal(rows[0].idioma,'es');
+ assert.equal(rows[0].consentimiento,'webinars-v1');
+ assert.ok(rows[0].registrado_utc);
+ assert.deepEqual(await (await fetch(url)).json(),{disponible:true});
+ assert.equal((await fetch(new URL('/webinars.sqlite',url))).status,404);
+ for(let i=0;i<3;i++) await post();
+ assert.equal((await post()).status,429);
+});

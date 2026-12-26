@@ -78,7 +78,7 @@ function getClientIp(req) {
   return req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown';
 }
 
-function isRateLimited(ip) {
+function isRateLimited(ip, attempts) {
   const now = Date.now();
   const entry = attempts.get(ip);
   if (!entry) return false;
@@ -89,7 +89,7 @@ function isRateLimited(ip) {
   return entry.count >= MAX_ATTEMPTS;
 }
 
-function recordFailure(ip) {
+function recordAttempt(ip, attempts) {
   const now = Date.now();
   if (attempts.size > 1000) {
     for (const [k, v] of attempts) {
@@ -164,7 +164,7 @@ function renderGatePage({ next = '/sala/', error = '' } = {}) {
 <meta name="robots" content="noindex, nofollow">
 <title>Acceso · Sala · Núcleo IA</title>
 <link rel="icon" type="image/png" href="/assets/icono-48.png">
-<link rel="stylesheet" href="/base.css?v=6">
+<link rel="stylesheet" href="/base.css?v=7">
 </head>
 <body class="acceso">
 <main class="acceso-caja">
@@ -253,6 +253,73 @@ function sendStatic(req, res, filePath, isSala) {
   }
 }
 
+// Una sola lista para el ciclo, compartida por ambas portadas.
+// La base nunca debe quedar en el directorio de archivos públicos.
+async function abrirInscripciones() {
+  const dir = process.env.WEBINARS_DIR;
+  if (!dir) return null;
+  try {
+    if (!path.isAbsolute(dir)) throw Error();
+    const base = fs.realpathSync(dir);
+    const raiz = fs.realpathSync(ROOT);
+    if (base === raiz || base.startsWith(raiz + path.sep)) throw Error();
+    const file = path.join(base, 'webinars.sqlite');
+    const fd = fs.openSync(file, fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_NOFOLLOW, 0o600);
+    fs.closeSync(fd);
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(file);
+    db.exec(`CREATE TABLE IF NOT EXISTS inscripciones (
+      email TEXT PRIMARY KEY NOT NULL,
+      idioma TEXT NOT NULL,
+      consentimiento TEXT NOT NULL,
+      registrado_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    return db;
+  } catch {
+    console.error('Inscripciones deshabilitadas. Revisa WEBINARS_DIR, sus permisos y la versión de Node.');
+    return null;
+  }
+}
+
+const inscripciones = await abrirInscripciones();
+const envios = new Map();
+async function webinars(req, res) {
+  function responder(status, datos = {}) {
+    const headers = { ...baseHeaders(false), 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+    if (status === 405) headers.Allow = 'GET, POST';
+    res.writeHead(status, headers);
+    res.end(JSON.stringify(datos));
+  }
+  if (req.method === 'GET') return responder(200, { disponible: !!inscripciones });
+  if (req.method !== 'POST') return responder(405);
+  if (!inscripciones) return responder(503);
+  if (req.headers['sec-fetch-site'] === 'cross-site') return responder(403);
+  if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') return responder(415);
+
+  // Contador independiente de la puerta de la sala.
+  const ip = getClientIp(req);
+  if (isRateLimited(ip, envios)) return responder(429);
+  recordAttempt(ip, envios);
+  if (Number(req.headers['content-length']) > 2048) return responder(413);
+  let data;
+  try {
+    data = JSON.parse(await readBody(req, 2048));
+  } catch {
+    return responder(400);
+  }
+  const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : '';
+  if (data?.consentimiento !== true || !['es', 'en'].includes(data.idioma) ||
+      email.length > 254 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email) ||
+      email.startsWith('.') || email.includes('..') || email.includes('.@')) return responder(400);
+  try {
+    inscripciones.prepare(`INSERT INTO inscripciones (email, idioma, consentimiento)
+      VALUES (?, ?, 'webinars-v1') ON CONFLICT(email) DO NOTHING`).run(email, data.idioma);
+    return responder(200, { inscrito: true });
+  } catch {
+    return responder(503);
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
@@ -313,7 +380,7 @@ const server = http.createServer(async (req, res) => {
 
       if (pathname === '/sala/_acceso' && req.method === 'POST') {
         const ip = getClientIp(req);
-        if (isRateLimited(ip)) {
+        if (isRateLimited(ip, attempts)) {
           res.writeHead(429, { ...baseHeaders(true), 'Content-Type': 'text/html; charset=utf-8' });
           res.end(renderGatePage({ error: 'Demasiados intentos. Espera unos minutos.' }));
           return;
@@ -338,7 +405,7 @@ const server = http.createServer(async (req, res) => {
           return;
         }
 
-        recordFailure(ip);
+        recordAttempt(ip, attempts);
         res.writeHead(401, { ...baseHeaders(true), 'Content-Type': 'text/html; charset=utf-8' });
         res.end(renderGatePage({ next, error: 'Contraseña incorrecta.' }));
         return;
@@ -393,6 +460,8 @@ const server = http.createServer(async (req, res) => {
         return;
       }
     }
+
+    if (pathname === '/api/webinars') return await webinars(req, res);
 
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, baseHeaders(isSala));
@@ -457,6 +526,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, process.env.BIND_ADDRESS || '0.0.0.0', () => {
   console.log(`Listening on :${PORT} (sala gate: ${EXPECTED_HASH ? 'enabled' : 'disabled'})`);
 });

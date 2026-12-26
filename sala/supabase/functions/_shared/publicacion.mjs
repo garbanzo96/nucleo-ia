@@ -41,7 +41,7 @@ export async function sha256(data){const hash=await crypto.subtle.digest('SHA-25
 export async function huellaPost(p){return sha256(new TextEncoder().encode(JSON.stringify({formato:p.formato,tipo_gancho:p.tipo_gancho,laminas:p.laminas,descripcion:p.descripcion,credito_imagen:p.credito_imagen,checklist:p.checklist,fuente_primaria:p.fuente_primaria,imagen_privada:p.imagen_privada,encuadre:p.encuadre,oscurecimiento:p.oscurecimiento})))}
 export function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 // Cabecera, pie y estilos de las notas: los mismos de la portada (index.html). Al subir la versión del CSS allá, súbela aquí.
-const VERSION=6;
+const VERSION=7;
 function pagina({titulo,descripcion,raiz,actual,cuerpo}){
   return `<!doctype html>
 <html lang="es-CL">
@@ -60,12 +60,12 @@ function pagina({titulo,descripcion,raiz,actual,cuerpo}){
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <header class="barra">
   <div class="contenedor fila">
-    <a class="marca" href="${raiz}"><img src="${raiz}assets/logo.svg" alt="Núcleo IA" width="879" height="166"></a>
+    <a class="marca" href="${raiz}"><img src="${raiz}assets/logotipo.png" alt="Núcleo IA" width="847" height="127"></a>
     <nav id="menu" aria-label="Principal">
-      <a href="${raiz}notas/" aria-current="${actual}">Notas</a>
-      <a href="${raiz}#proyecto">Pruebas</a>
+      <a href="${raiz}#webinars">Webinars</a>
+      <a href="${raiz}#avances">El Núcleo</a>
       <a href="${raiz}#metodo">Método</a>
-      <a href="${raiz}#avances">Avances</a>
+      <a href="${raiz}#proyecto">Casos</a>
       <a href="${raiz}#equipo">Equipo</a>
       <a class="mobile-contact" href="${raiz}#contacto">Contacto</a>
     </nav>
@@ -78,8 +78,9 @@ function pagina({titulo,descripcion,raiz,actual,cuerpo}){
 ${cuerpo}
 </main>
 <footer class="contenedor">
-  <a class="marca" href="${raiz}"><img src="${raiz}assets/logo.svg" alt="Núcleo IA" width="879" height="166" loading="lazy"></a>
+  <a class="marca" href="${raiz}"><img src="${raiz}assets/logotipo.png" alt="Núcleo IA" width="847" height="127" loading="lazy"></a>
   <p>© 2026 Núcleo IA · Santiago, Chile</p>
+  <a href="${raiz}notas/" aria-current="${actual}">Notas</a>
   <a href="https://www.grupoenigma.cl/es/">ENIGMA <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
   <a href="${raiz}en/" hreflang="en" lang="en">English</a>
 </footer>
@@ -132,7 +133,7 @@ export function indiceNotas(items){
   <header class="nota-titulo"><h1>Notas</h1><p>${descripcion}</p></header>
   ${rows?`<ul class="titulares">
     ${rows}
-  </ul>`:`<div class="vacio"><p>Aún no hay notas publicadas. Mientras tanto, puedes probar los casos con que evaluamos los permisos de un agente de IA.</p><a class="boton" href="../#proyecto">Probar un caso</a></div>`}
+  </ul>`:`<div class="vacio"><p>Aún no hay notas publicadas. Mientras tanto, puedes inscribirte en nuestro ciclo de webinars sobre gobernanza de IA.</p><a class="boton" href="../#webinars">Ver webinars</a></div>`}
 </div>`});
 }
 

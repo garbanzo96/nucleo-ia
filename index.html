@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Núcleo IA | Seguridad y gobernanza de la IA en español</title>
-<meta name="description" content="Desde Santiago de Chile, desarrollamos un método de evaluación y pruebas en español para detectar riesgos en asistentes y agentes de IA.">
+<title>Núcleo IA | Gobernanza de IA en Chile</title>
+<meta name="description" content="Investigamos cómo se usa la inteligencia artificial en Chile. Inscríbete en los webinars gratuitos de Núcleo IA y explora casos de gobernanza de IA.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Núcleo IA | Seguridad y gobernanza de la IA en español">
-<meta property="og:description" content="Desde Santiago de Chile, desarrollamos un método de evaluación y pruebas en español para detectar riesgos en asistentes y agentes de IA.">
+<meta property="og:title" content="Núcleo IA | Gobernanza de IA en Chile">
+<meta property="og:description" content="Investigamos cómo se usa la inteligencia artificial en Chile. Inscríbete en los webinars gratuitos de Núcleo IA y explora casos de gobernanza de IA.">
 <meta property="og:url" content="https://nucleo-ia.cl/">
 <meta property="og:image" content="https://nucleo-ia.cl/assets/logo-completo.png">
 <meta property="og:locale" content="es_CL">
@@ -18,20 +18,20 @@
 <link rel="icon" type="image/png" href="assets/icono-48.png">
 <link rel="apple-touch-icon" href="assets/icono-180.png">
 <link rel="preload" as="font" type="font/woff" href="assets/fonts/Inter-700.woff" crossorigin>
-<link rel="stylesheet" href="base.css?v=6">
-<link rel="stylesheet" href="styles.css?v=6">
-<script src="app.js?v=6" defer></script>
+<link rel="stylesheet" href="base.css?v=7">
+<link rel="stylesheet" href="styles.css?v=7">
+<script src="app.js?v=7" defer></script>
 </head>
 <body id="inicio">
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <header class="barra">
   <div class="contenedor fila">
-    <a class="marca" href="#inicio"><img src="assets/logo.svg" alt="Núcleo IA" width="879" height="166"></a>
+    <a class="marca" href="#inicio"><img src="assets/logotipo.png" alt="Núcleo IA" width="847" height="127"></a>
     <nav id="menu" aria-label="Principal">
-      <a href="notas/">Notas</a>
-      <a href="#proyecto">Pruebas</a>
+      <a href="#webinars">Webinars</a>
+      <a href="#avances">El Núcleo</a>
       <a href="#metodo">Método</a>
-      <a href="#avances">Avances</a>
+      <a href="#proyecto">Casos</a>
       <a href="#equipo">Equipo</a>
       <a class="mobile-contact" href="#contacto">Contacto</a>
     </nav>
@@ -43,11 +43,11 @@
 <main id="contenido">
   <section class="portada contenedor">
     <div class="intro">
-      <h1>Seguridad de IA<br>en español.</h1>
-      <p>Somos once investigadores en Santiago de Chile. Diseñamos pruebas para que las organizaciones de América Latina sepan qué decisiones pueden delegar en una IA y cuándo intervenir.</p>
+      <h1>Gobernanza de IA <span>en Chile</span></h1>
+      <p>En Núcleo IA estudiamos cómo las organizaciones deciden qué tareas delegar en la inteligencia artificial y quién responde por esas decisiones.</p>
       <div class="acciones">
-        <a class="boton" href="#proyecto">Probar un caso<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-        <a class="enlace" href="#equipo">Conoce al equipo</a>
+        <a class="boton" href="#webinars">Ver webinars<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a class="enlace" href="#avances">Qué hacemos</a>
       </div>
     </div>
     <div class="figura">
@@ -57,15 +57,63 @@
       </button>
     </div>
   </section>
-  <section id="notas" class="contenedor seccion" hidden>
-    <div class="encabezado"><h2>Últimas notas</h2><a class="enlace" href="notas/">Ver todas las notas</a></div>
-    <ul class="titulares"></ul>
+  <section id="webinars" class="contenedor seccion columnas" aria-labelledby="ciclo">
+    <div>
+      <h2 id="ciclo">Webinars gratuitos</h2>
+      <p class="datos">En línea · 1 hora · Fecha por confirmar</p>
+      <h3>IA y datos personales en Chile</h3>
+      <p>Si una empresa usa IA para filtrar currículums, ¿qué datos puede usar y cómo puede un postulante pedir que revisen su caso?</p>
+      <div class="ponente">
+        <img src="assets/equipo/rodrigo-jara.jpg" width="68" height="68" alt="">
+        <p>Proponemos abrir el ciclo con el abogado <strong>Rodrigo Jara</strong> para conversar sobre la ley de datos y el proyecto de ley de IA.</p>
+      </div>
+    </div>
+    <form id="inscripcion" method="post" action="api/webinars" aria-labelledby="inscribete">
+      <h3 id="inscribete">Inscríbete al ciclo</h3>
+      <p>Te enviaremos las fechas y los enlaces de acceso por correo cuando estén confirmados.</p>
+      <fieldset disabled>
+        <label for="correo">Correo electrónico</label>
+        <input type="email" id="correo" name="email" autocomplete="email" maxlength="254" pattern=".+@.+[.].+" required>
+        <label class="consentimiento"><input type="checkbox" name="consentimiento" required>
+          <span>Autorizo a Núcleo IA a usar mi correo solo para enviarme información de estos webinars.</span>
+        </label>
+        <button class="boton" type="submit">Inscribirme</button>
+      </fieldset>
+      <p role="status" aria-live="polite"></p>
+      <noscript>Activa JavaScript o escríbenos para inscribirte.</noscript>
+      <p class="ayuda">Para consultas o para salir de la lista, <a href="mailto:gabriel.salas@uchile.cl">escríbenos</a>.</p>
+    </form>
+  </section>
+  <section id="avances" class="contenedor seccion columnas">
+    <div>
+      <h2>Qué hacemos</h2>
+      <p>Núcleo IA nació en ENIGMA, un grupo de investigación en ciencias cognitivas de Santiago de Chile. Estudiamos la ética y la gobernanza de la inteligencia artificial.</p>
+      <a class="enlace" href="#equipo">Conoce al equipo</a>
+    </div>
+    <ul class="lineas">
+      <li><h3>Investigación</h3><p>Estudiamos cómo se regula la IA en Chile y América Latina. Revisamos las fuentes originales para explicar qué cambia para quienes usan estos sistemas.</p></li>
+      <li><h3>Formación</h3><p>Preparamos webinars abiertos y diseñamos dos propuestas de diplomado, una sobre gobernanza de IA y otra sobre IA y aprendizaje.</p></li>
+      <li><h3>Trabajo con organizaciones</h3><p>Desarrollamos un método para revisar decisiones que involucran IA. Buscamos equipos que quieran probarlo en un proceso de su organización.</p></li>
+    </ul>
+  </section>
+  <section id="metodo" class="contenedor seccion columnas">
+    <div>
+      <h2>El método MAPA</h2>
+      <p>Una empresa usa IA para ordenar los currículums que recibe. ¿Quién decide qué antecedentes cuentan para llegar a la entrevista?</p>
+      <p class="nota">Este ejemplo es ficticio. El método está en desarrollo y aún falta probarlo en terreno.</p>
+    </div>
+    <ol class="metodo">
+      <li><h3>Mapear</h3><p>El equipo revisa solo los primeros 20 currículums. En la práctica, el orden que propone el sistema determina quién queda fuera.</p></li>
+      <li><h3>Analizar</h3><p>El sistema usa la comuna de residencia para estimar cuánto tiempo seguirá una persona en el cargo. Nadie le pregunta cuánto está dispuesta a viajar.</p></li>
+      <li><h3>Probar</h3><p>El equipo compara pares de currículums idénticos salvo por la comuna y observa si cambia su posición en la lista.</p></li>
+      <li><h3>Acordar</h3><p>El equipo deja de usar la comuna, pregunta por la disponibilidad para trasladarse y define quién repetirá la prueba en tres meses.</p></li>
+    </ol>
   </section>
   <section id="proyecto" class="contenedor seccion columnas">
     <div>
-      <h2>¿Hasta dónde llega el permiso?</h2>
-      <p>Un asistente que solo responde puede equivocarse. Si además tiene acceso a las compras de una empresa, el mismo error puede generar cientos de pedidos antes de que alguien lo note.</p>
-      <p>Estas simulaciones muestran cómo evaluar las acciones de un agente en español de Chile. Cada caso propone un control que el equipo puede aplicar antes de darle acceso al sistema.</p>
+      <h2>¿Qué puede hacer un agente de IA?</h2>
+      <p>Pedir una cotización y autorizar una compra son decisiones distintas. Si el agente tiene acceso al sistema de compras, ¿cómo se asegura el equipo de que respete ese límite?</p>
+      <p>Prueba tres casos simulados en español de Chile. Elige una acción y revisa qué permiso conviene dar en cada caso.</p>
       <a class="descarga" href="assets/casos.json" download="nucleo-ia.json">Descargar los tres ejemplos (JSON) <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
     </div>
     <div class="pruebas">
@@ -115,92 +163,56 @@
         </article>
     </div>
   </section>
-  <section id="metodo" class="contenedor seccion columnas">
-    <div>
-      <h2>El método MAPA</h2>
-      <p>¿Qué pasa si una empresa usa IA para ordenar los currículos que recibe? Aplicamos las cuatro fases de nuestro borrador a un caso ficticio de selección de personal.</p>
-      <p class="nota">La empresa y los resultados son simulados. El método aún requiere validación en terreno.</p>
-    </div>
-    <ol class="metodo">
-        <li><h3>Mapear</h3><p>El reclutador solo ve los primeros 20 currículos. Para el resto de los postulantes, el orden que entrega el modelo decide quién queda fuera.</p></li>
-        <li><h3>Analizar</h3><p>El sistema usa la comuna como señal de cuánto tiempo durará alguien en el cargo. ¿Es justo descartar a una persona sin preguntarle cuánto está dispuesta a viajar?</p></li>
-        <li><h3>Probar</h3><p>El ejercicio compara 200 pares de currículos. En cada par cambia un solo dato. En la simulación, una dirección en la periferia baja la posición en cuatro puestos en promedio.</p></li>
-        <li><h3>Acordar</h3><p>En el ejemplo, el equipo de selección elimina la comuna, pregunta por disponibilidad de traslado y acuerda repetir la prueba en tres meses. Registra quién revisará el resultado.</p></li>
-    </ol>
-  </section>
-  <aside id="por-que" class="contexto">
-    <div class="contenedor">
-      <p>En un estudio de 740 empresas chilenas, la gobernanza fue la dimensión más débil de la adopción de IA. Obtuvo <strong>27 de 100 puntos.</strong></p>
-      <a href="https://www.pmgchile.com/presentan-primer-estudio-que-mide-la-madurez-en-ia-de-las-empresas-chilenas/">ITD-IA 2026 · PMG, Corfo y CCS <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-    </div>
-  </aside>
-  <section id="avances" class="contenedor seccion">
-    <div class="columnas">
-      <h2>En qué vamos</h2>
-      <div>
-        <p>Núcleo IA nació en octubre de 2026 en ENIGMA, un grupo de investigación en ciencias cognitivas. Además del borrador de MAPA, diseñamos dos diplomados. El de gobernanza de la IA, de 189 horas, está en evaluación en una universidad chilena. El segundo aborda IA y aprendizaje.</p>
-        <p>También construimos una sala de redacción que revisa noticias y artículos académicos a diario. El sistema agrupa coberturas del mismo hecho y prepara borradores a partir de fuentes primarias. Una persona del equipo revisa y aprueba cada publicación.</p>
-      </div>
-    </div>
-    <div class="columnas plan">
-      <div>
-        <h2>Plan para 2027</h2>
-        <p>De enero a agosto proponemos trabajar en cuatro entregas. Su alcance depende del financiamiento para anotar los casos, ejecutar las pruebas y acompañar a los equipos durante los pilotos.</p>
-      </div>
-      <ul>
-        <li><h3>Método abierto</h3><p>El borrador incluye diez instrumentos y un perfil ético de 18 principios. Queremos probarlo con organizaciones y publicar la versión 1.0 con sus plantillas en español e inglés.</p></li>
-        <li><h3>Unas 500 pruebas en español</h3><p>Proponemos evaluar acciones sin permiso, información falsa sobre salud o derecho, consejos peligrosos y diferencias de trato por comuna, género o edad. Dos personas aplicarían la pauta de cada caso por separado.</p></li>
-        <li><h3>Tres pilotos en Chile</h3><p>Buscamos trabajar con un servicio público, una empresa y una institución educativa. Con su consentimiento, publicaríamos los casos anonimizados y las decisiones que tomaron a partir de las pruebas.</p></li>
-        <li><h3>16 seminarios gratuitos</h3><p>El primer encuentro está previsto para enero con Rodrigo Jara, sobre datos personales y regulación de la IA en Chile. El ciclo propuesto contempla sesiones quincenales con grabaciones y materiales abiertos.</p></li>
-      </ul>
-    </div>
+  <section id="notas" class="contenedor seccion" hidden>
+    <div class="encabezado"><h2>Últimas notas</h2><a class="enlace" href="notas/">Ver todas las notas</a></div>
+    <ul class="titulares"></ul>
   </section>
   <section class="contenedor seccion" id="equipo">
     <h2>El equipo</h2>
     <ul class="equipo">
-      <li><div class="retrato"><img src="assets/equipo/gabriel-salas-640.jpg" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/gabriel-salas-640.jpg" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://www.grupoenigma.cl/es/miembros/gabriel-salas">Gabriel Salas <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Coordinación y filosofía de la IA</p>
-        <p>Docente de filosofía de la IA y ciencias cognitivas en la Universidad de Chile. Coordina el Núcleo y trabaja en cómo distinguir las decisiones que se pueden delegar de las que requieren supervisión humana.</p></div>
+        <p>Coordina Núcleo IA y enseña filosofía de la IA y ciencias cognitivas en la Universidad de Chile.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/thomas-wachter-640.jpg" width="120" height="120" alt=""></div>
-        <div><h3><a href="https://www.grupoenigma.cl/es/miembros/thomas-wachter">Thomas Wachter <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Ingeniería y seguridad de la IA</p>
-        <p>Ingeniero informático y magíster en IA por la Universidad de Utrecht. Cursó AGI Strategy en BlueDot Impact. Su trabajo con modelos de lenguaje orienta las pruebas de acciones sin permiso.</p></div>
+      <li><div class="retrato"><img src="assets/equipo/thomas-wachter-640.jpg" width="120" height="120" loading="lazy" alt=""></div>
+        <div><h3><a href="https://www.grupoenigma.cl/es/miembros/thomas-wachter">Thomas Wachter <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Ingeniería y evaluación de IA</p>
+        <p>Ingeniero informático y magíster en IA por la Universidad de Utrecht. Diseña pruebas para detectar cuándo un agente actúa sin permiso.</p></div>
       </li>
       <li><div class="retrato"><span aria-hidden="true">AN</span></div>
         <div><h3><a href="https://cl.linkedin.com/in/am%C3%A9rico-narea-6b318230b">Américo Narea <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Lingüística computacional</p>
-        <p>Desarrolla asistentes de voz, chatbots y sistemas multiagente. Su experiencia permite probar si un agente respeta la misma instrucción cuando cambia el registro o aparecen modismos chilenos.</p></div>
+        <p>Desarrolla asistentes de voz y estudia cómo interpretan los agentes las instrucciones con modismos chilenos.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/rodrigo-jara.jpg" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/rodrigo-jara.jpg" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://www.grupoenigma.cl/es/miembros/rodrigo-jara">Rodrigo Jara <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Derecho y datos personales</p>
-        <p>Abogado con experiencia en derecho laboral. Estudia la regulación comparada de la IA y aporta criterios para revisar qué datos recoge un sistema y cómo puede una persona impugnar una decisión.</p></div>
+        <p>Abogado con experiencia en derecho laboral. Estudia la regulación de la IA y cómo impugnar decisiones automatizadas.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/annael-viveros.jpg" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/annael-viveros.jpg" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://www.grupoenigma.cl/es/miembros/annael-viveros">Annael Viveros <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Filosofía de la IA</p>
-        <p>Investiga cómo definir y evaluar capacidades cognitivas. En el método, esa pregunta se traduce en criterios para distinguir una respuesta convincente de una que tiene respaldo en las fuentes.</p></div>
+        <p>Investiga cómo evaluar las capacidades cognitivas de la IA y distinguir una respuesta convincente de una bien fundada.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/juan-castro-640.jpg" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/juan-castro-640.jpg" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://www.grupoenigma.cl/es/miembros/juan-castro">Juan Castro <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Epistemología y evaluación</p>
-        <p>Magíster en Filosofía por la Universidad de Chile. Combina la epistemología con la programación en Python para precisar qué permite concluir una prueba y cuándo conviene repetirla.</p></div>
+        <p>Combina la epistemología con la programación para precisar qué permite concluir una prueba y cuándo conviene repetirla.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/penelope-pereira.jpg" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/penelope-pereira.jpg" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://www.grupoenigma.cl/es/miembros/penelope-pereira">Penélope Pereira <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Psicología y ciencias cognitivas</p>
-        <p>Candidata a doctora en Psicología en la Universidad Católica de Chile. Su trabajo sobre aprendizaje y salud mental ayuda a reconocer cuándo el consejo de un asistente puede perjudicar a quien lo consulta.</p></div>
+        <p>Candidata a doctora en Psicología en la Universidad Católica de Chile. Investiga el aprendizaje y la salud mental.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/oscar-munoz.webp" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/oscar-munoz.webp" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://researchid.co/omunozmoya">Oscar Muñoz <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Administración pública</p>
-        <p>Investiga políticas públicas y transparencia. Aporta la perspectiva de los servicios públicos al definir qué registrar en un piloto y cómo explicar una decisión automatizada a la ciudadanía.</p></div>
+        <p>Investiga políticas públicas y transparencia. Estudia cómo explicar a la ciudadanía las decisiones automatizadas del Estado.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/lucas-ramirez.jpg" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/lucas-ramirez.jpg" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://filosofia.uchile.cl/noticias/174417/cefh-celebrara-congreso-de-estudios-nueva-constitucion">Lucas Ramírez <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Economía política de la IA</p>
-        <p>Estudia las cadenas de valor de la IA. Examina cuánto depende una organización de su proveedor y qué capacidad conserva para revisar el sistema cuando cambia el modelo.</p></div>
+        <p>Estudia las cadenas de valor de la IA y la dependencia de las organizaciones respecto de sus proveedores.</p></div>
       </li>
-      <li><div class="retrato"><img src="assets/equipo/martin-barra.png" width="120" height="120" alt=""></div>
+      <li><div class="retrato"><img src="assets/equipo/martin-barra.png" width="120" height="120" loading="lazy" alt=""></div>
         <div><h3><a href="https://martinbarra.achefa.cl/">Martín Barra <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Filosofía de la economía</p>
-        <p>Investiga cómo se financia la ciencia y qué valores guían la investigación. Aplica esa mirada a las prioridades de evaluación y a los costos que un indicador promedio puede ocultar.</p></div>
+        <p>Investiga cómo se financia la ciencia y qué valores influyen en las prioridades de investigación.</p></div>
       </li>
       <li><div class="retrato"><span aria-hidden="true">JLG</span></div>
         <div><h3><a href="https://cl.linkedin.com/in/jlgalassi">José Luis Galassi <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a></h3><p class="rol">Ingeniería y colaboración con organizaciones</p>
-        <p>Aporta experiencia de ingeniería a las conversaciones con organizaciones. Ayuda a delimitar qué proceso se puede revisar en un piloto y quién podría aplicar los cambios que surjan de la evaluación.</p></div>
+        <p>Trabaja con organizaciones para definir qué proceso revisar en un piloto y quién podría aplicar los cambios.</p></div>
       </li>
     </ul>
   </section>
@@ -208,15 +220,16 @@
     <div class="contenedor columnas">
       <h2>Trabaja con nosotros</h2>
       <div>
-        <p>¿Tu organización está probando un agente o un asistente de IA? Cuéntanos qué tareas le quieres delegar y qué errores te preocupan.</p>
+        <p>¿Qué decisión de tu organización quieres revisar? Cuéntanos cómo usan la IA y qué dudas tiene tu equipo.</p>
         <a href="mailto:gabriel.salas@uchile.cl">gabriel.salas@uchile.cl <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
       </div>
     </div>
   </section>
 </main>
 <footer class="contenedor">
-  <a class="marca" href="#inicio"><img src="assets/logo.svg" alt="Núcleo IA" width="879" height="166" loading="lazy"></a>
+  <a class="marca" href="#inicio"><img src="assets/logotipo.png" alt="Núcleo IA" width="847" height="127" loading="lazy"></a>
   <p>© 2026 Núcleo IA · Santiago, Chile</p>
+  <a href="notas/" hreflang="es">Notas</a>
   <a href="https://www.grupoenigma.cl/es/">ENIGMA <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
   <a href="en/" hreflang="en" lang="en">English</a>
 </footer>
