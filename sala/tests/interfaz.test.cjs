@@ -123,6 +123,11 @@ const CASOS=[
  await w.__test.load();
  assert.equal($('inscritos-total').textContent,'2');assert.equal($('inscritos').querySelector('b'),null);assert.match($('inscritos').textContent,/No salió/);
  assert.equal($('webinar-fecha').value,'2027-01-12T19:00');
+ const pieza=id=>d.querySelector(`[data-pieza=${id}]`);assert.equal(d.querySelectorAll('.pieza').length,4);
+ assert.match(pieza('convocatoria-instagram').querySelector('textarea').value,/12 de enero de 2027, 19:00, hora de Santiago\. En línea, una hora, gratis\./);
+ assert.match(pieza('recordatorio-manana').querySelector('textarea').value,/^Mañana a las 19:00/);assert.match($('posts-estado').textContent,/^Publícalos/);
+ $('webinar-fecha').value='';$('webinar-fecha').dispatchEvent(new w.Event('input'));assert(pieza('recordatorio-hoy').querySelector('button').disabled);
+ $('webinar-fecha').value='2027-01-12T19:00';$('webinar-fecha').dispatchEvent(new w.Event('input'));
  w.Blob=class{constructor(p){archivo=p.join('')}};w.HTMLAnchorElement.prototype.click=()=>{};$('inscritos-descargar').onclick();
  assert.match(archivo,/"'=1\+1@x\.cl"/);
  const enviar=()=>{$('form-webinar').dispatchEvent(new w.Event('submit',{cancelable:true}));return new Promise(r=>setImmediate(()=>setImmediate(r)))};

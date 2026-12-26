@@ -32,7 +32,7 @@ El recorrido completo:
 
 El plan gratuito de Resend permite 100 correos al día. Si se acaba el cupo, el resto sale cuando se renueva, a medianoche UTC. Con más de 200 inscritos conviene pasar al plan pagado antes del recordatorio.
 
-Los textos de los correos están en `sala/supabase/functions/_shared/webinars.mjs`. Para el siguiente encuentro cambia ahí `ENCUENTRO`, despliega la función y actualiza las dos portadas.
+Los textos de los correos están en `sala/supabase/functions/_shared/webinars.mjs`. Los posts (imagen, texto y texto alternativo) se arman en la pestaña Webinars con la fecha del formulario. Para el siguiente encuentro cambia ahí `ENCUENTRO`, despliega la función, actualiza las dos portadas y edita `WEBINAR` y los textos de `piezasWebinar` en `sala/sala.js`.
 
 La autorización cubre solo información de estos webinars: no uses la lista para otra cosa ni guardes descargas en el repositorio. Cuando termine el ciclo, bórrala en Supabase con `delete from public.inscripciones;`.
 

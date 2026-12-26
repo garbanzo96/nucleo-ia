@@ -232,13 +232,54 @@ function renderWebinars(){
  const total=totales.inscripciones??inscritos.length;$('inscritos-total').textContent=miles(total);$('inscritos-vacio').hidden=!!inscritos.length;$('inscritos-descargar').disabled=!inscritos.length;
  $('inscritos').innerHTML=inscritos.map(i=>`<tr><td>${esc(i.email)}</td><td>${i.idioma==='en'?'Inglés':'Español'}</td><td>${esc(enSantiago(i.creado_en,{dateStyle:'medium'}))}</td><td>${i.confirmado_en?'Enviada':'No salió'}</td><td><button class="quiet" data-quitar="${esc(i.id)}" aria-label="Quitar ${esc(i.email)}">Quitar</button></td></tr>`).join('');
  const p=config.find(c=>c.clave==='webinar')?.valor;$('webinar-quitar').hidden=!p;
- $('webinar-fecha').value=p?new Date(p.fecha).toLocaleString('sv-SE',{timeZone:'America/Santiago'}).replace(' ','T').slice(0,16):'';$('webinar-enlace').value=p?.enlace||'';
+ $('webinar-fecha').value=p?new Date(p.fecha).toLocaleString('sv-SE',{timeZone:'America/Santiago'}).replace(' ','T').slice(0,16):'';$('webinar-fecha').defaultValue=$('webinar-fecha').value;$('webinar-enlace').value=p?.enlace||'';renderPiezas();
  $('webinar-estado').textContent=p?`Programado para el ${enSantiago(p.fecha,{dateStyle:'full',timeStyle:'short',hourCycle:'h23'})} (Santiago).`:'Sin fecha todavía.';
 }
 // Un correo puede empezar con = + - @, que las planillas leen como fórmula: el apóstrofo lo deja como texto.
 const csv=filas=>'\ufeff'+filas.map(f=>f.map(v=>{const t=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(t)?"'":'')+t.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
+// Posts del encuentro. Al cambiar de webinar, edita WEBINAR y los textos de `piezasWebinar`.
+const WEBINAR={titulo:'IA y datos personales en Chile',bajada:'Qué puedes exigir cuando un sistema automatizado decide sobre ti',ponente:'Rodrigo Jara',cargo:'Abogado',foto:'../assets/equipo/rodrigo-jara-480.jpg'};
+function piezasWebinar(local){
+ // El campo ya está en hora de Santiago: se lee como UTC solo para escribirlo, sin mover la hora.
+ const f=local?new Date(local+':00Z'):null,ok=f&&!isNaN(f),hora=ok?local.slice(11,16):'[hora]';
+ const dia=ok?f.toLocaleDateString('es-CL',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}):'[día] de [mes] de 2027';
+ const w=WEBINAR,perfil='Inscríbete en el enlace del perfil',cuando=`${dia}, ${hora}, hora de Santiago.`;
+ const recordatorio=c=>({id:'recordatorio-'+(c==='Hoy'?'hoy':'manana'),nombre:`Recordatorio: ${c.toLowerCase()}`,cuando:c,accion:perfil,texto:`${c} a las ${hora}, hora de Santiago, conversamos con Rodrigo Jara sobre IA y datos personales. Si ya te inscribiste, el enlace está en tu correo. Si no, todavía puedes hacerlo en nucleo-ia.cl (enlace en el perfil).`});
+ return {ok,lista:[
+  {id:'convocatoria-instagram',nombre:'Convocatoria para Instagram',accion:perfil,texto:`Si un banco rechaza tu crédito o una empresa descarta tu postulación con un sistema automatizado, desde el 15 de octubre de 2027 podrás pedir una explicación, que intervenga una persona y que revisen la decisión. Lo establece la Ley 21.719, de datos personales.
+
+El abogado Rodrigo Jara explica qué cambia y responde preguntas.
+
+${cuando} En línea, una hora, gratis. Inscríbete en nucleo-ia.cl (enlace en el perfil).
+
+Fuente: Ley 21.719, artículo 8 bis.
+#DatosPersonales #InteligenciaArtificial #Ley21719 #Chile`},
+  {id:'convocatoria-linkedin',nombre:'Convocatoria para LinkedIn',accion:'Inscríbete en nucleo-ia.cl',texto:`El 15 de octubre de 2027 empieza a regir la Ley 21.719. Las organizaciones que usen IA para decidir sobre personas tendrán que informarlo, explicar la lógica que aplican y, cuando el riesgo sea alto, evaluar el impacto antes de empezar.
+
+El abogado Rodrigo Jara revisa estas obligaciones y responde preguntas en un webinar gratuito de Núcleo IA.
+
+${cuando} En línea, una hora. Inscripción: nucleo-ia.cl/#webinars
+
+Fuente: Ley 21.719, artículos 8 bis, 14 ter y 15 ter.`},
+  recordatorio('Mañana'),recordatorio('Hoy')].map(p=>({...p,
+   alt:`${p.cuando?`Recordatorio: ${p.cuando.toLowerCase()}. `:'Webinar: '}${w.titulo}. ${p.cuando?`Con ${w.ponente}`:`${w.bajada}. Con ${w.ponente}, ${w.cargo.toLowerCase()}`}. ${dia}, ${hora}, hora de Santiago, en línea, una hora. Gratis, con inscripción.`,
+   html:`<div class="slide slide-webinar${p.cuando?' w-recordatorio':''}"><div class="slide-dots"></div><div class="w-marco"></div><div class="w-acento"></div><div class="w-rotulo">${p.cuando?'RECORDATORIO':'WEBINAR'}</div>${p.cuando?`<div class="w-cuando">${p.cuando}</div>`:''}<div class="w-titulo">${esc(w.titulo)}</div>${p.cuando?`<div class="w-con">Con ${esc(w.ponente)}</div>`:`<div class="w-bajada">${esc(w.bajada)}</div><img class="w-foto" src="${w.foto}" alt=""><div class="w-nombre">${esc(w.ponente)}</div><div class="w-cargo">${esc(w.cargo)}</div>`}<div class="w-linea"></div><div class="w-fecha">${esc(dia)}  ·  ${esc(hora)}</div><div class="w-datos">Hora de Santiago · En línea · 1 hora</div><div class="w-acceso">Gratis, con inscripción</div><div class="w-accion">${p.accion}</div><img class="w-logo" src="../assets/logotipo.png" alt=""><div class="w-cuenta">@nucleo.ia_</div></div>`}))};
+}
+function renderPiezas(){
+ const {ok,lista}=piezasWebinar($('webinar-fecha').value),guardada=config.find(c=>c.clave==='webinar')&&$('webinar-fecha').value===$('webinar-fecha').defaultValue;
+ $('posts-estado').textContent=!ok?'Pon el día y la hora arriba para completar los posts.':guardada?'Publícalos cuando el formulario de nucleo-ia.cl esté abierto.':'Vista previa con una fecha sin guardar. Guárdala antes de publicar.';
+ $('piezas').innerHTML=lista.map(p=>`<article class="pieza" data-pieza="${p.id}"><h3>${p.nombre}</h3><div class="pieza-marco" role="img" aria-label="${esc(p.alt)}">${p.html}</div><label>Texto<textarea rows="7" readonly>${esc(p.texto)}</textarea></label><div class="actions"><button data-hacer="imagen"${ok?'':' disabled'}>Descargar imagen</button><button data-hacer="texto"${ok?'':' disabled'}>Copiar texto</button><button class="quiet" data-hacer="alt"${ok?'':' disabled'}>Copiar texto alternativo</button></div></article>`).join('');
+}
+$('webinar-fecha').addEventListener('input',renderPiezas);
+$('piezas').onclick=async e=>{
+ const boton=e.target.closest('[data-hacer]'),caja=boton?.closest('[data-pieza]'),p=caja&&piezasWebinar($('webinar-fecha').value).lista.find(x=>x.id===caja.dataset.pieza);if(!p)return;
+ if(boton.dataset.hacer!=='imagen'){try{await navigator.clipboard.writeText(p[boton.dataset.hacer]);notify('Texto copiado.')}catch{notify('No se pudo copiar; selecciona el texto a mano.')}return}
+ boton.disabled=true;notify('Armando la imagen…');
+ try{const a=document.createElement('a');a.href=await aJpeg(await cargarExportador(),caja.querySelector('.slide'));a.download=`webinar-${p.id}.jpg`;a.click();notify('Imagen descargada.')}
+ catch(err){notify('No se pudo descargar: '+(err?.message||'una imagen no cargó'))}finally{boton.disabled=false}
+};
 async function accionWebinar(body,listo){document.querySelectorAll('#webinars button').forEach(b=>b.disabled=true);notify('Un momento…');
- try{const d=await invoke('webinars',body);await refresh();notify(listo(d))}catch(err){notify('No se pudo completar: '+err.message)}finally{document.querySelectorAll('#webinars button').forEach(b=>b.disabled=false);$('inscritos-descargar').disabled=!inscritos.length}}
+ try{const d=await invoke('webinars',body);await refresh();notify(listo(d))}catch(err){notify('No se pudo completar: '+err.message)}finally{document.querySelectorAll('#webinars button').forEach(b=>b.disabled=false);$('inscritos-descargar').disabled=!inscritos.length;renderPiezas()}}
 $('form-webinar').addEventListener('submit',e=>{e.preventDefault();const n=totales.inscripciones??inscritos.length;
  if(!confirm(`Se enviará un correo con la fecha y el enlace a ${n===1?'1 inscrito':miles(n)+' inscritos'}. ¿Continuar?`))return;
  accionWebinar({op:'programar',fecha:$('webinar-fecha').value,enlace:$('webinar-enlace').value.trim()},d=>`Fecha guardada. Correos enviados: ${d.enviados}.${d.incompleto?' Quedaron pendientes porque el servicio de correo no aceptó más; se reintenta solo cada hora.':''}`)});
@@ -258,11 +299,17 @@ $('ganchos').onchange=()=>{if($('ganchos').value==='')return;const h=post.gancho
 async function reescribir(tipo){const contenido=tipo==='gancho'?{texto:post.laminas[0].titulo}:Object.fromEntries(['tipo','titulo','cuerpo','fuente','alt'].map(k=>[k,post.laminas[current][k]]));if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');return}setBusy(true);notify('Reescribiendo…');try{const data=await invoke('reescribir',{fuente_primaria:post.fuente_primaria,formato:post.formato,tipo_gancho:post.tipo_gancho,tipo,instrucciones:$('instrucciones').value,contenido});if(!data?.contenido)throw Error('El servidor no entregó texto.');if(tipo==='gancho')post.laminas[0].titulo=data.contenido.texto;else post.laminas[current]={...post.laminas[current],...data.contenido};marcarCambio();fillEditor();notify(data.advertencia||'Revisa el texto con la fuente.')}catch(err){notify('No se pudo reescribir: '+err.message)}finally{setBusy(false)}}
 $('reescribir-lamina').onclick=()=>reescribir('lamina');$('reescribir-gancho').onclick=()=>reescribir('gancho');
 const OPCIONES={width:1080,height:1350,pixelRatio:1,quality:.92,style:{transform:'none'}},SAFARI=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+async function cargarExportador(){
+ const {toJpeg}=await import('https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/+esm');await document.fonts.ready;
+ if(!document.fonts.check('700 80px Inter')||!document.fonts.check('400 38px Inter'))throw Error('No cargaron las tipografías. Revisa la conexión y vuelve a intentar.');
+ return toJpeg;
+}
+// Safari entrega las primeras copias sin imágenes: se repite antes de usar la buena.
+async function aJpeg(toJpeg,nodo){if(SAFARI)for(let k=0;k<2;k++)await toJpeg(nodo,OPCIONES);return toJpeg(nodo,OPCIONES)}
 async function prepararImagenes(){
  if(imageValidation)throw Error('Espera a que termine la validación de la imagen.');
  if(rutasFotos().some(r=>!fotos.has(r)))throw Error('Una foto del borrador no cargó. Ábrelo de nuevo o vuelve a subirla.');
- const {toJpeg}=await import('https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/+esm');await document.fonts.ready;
- if(!document.fonts.check('700 80px Inter')||!document.fonts.check('400 38px Inter'))throw Error('No cargaron las tipografías. Revisa la conexión y vuelve a intentar.');
+ const toJpeg=await cargarExportador();
  const before=current, imgs=[];
  try{for(let n=0;n<post.laminas.length;n++){current=n;updatePreview();const preview=$('preview');
   if(!cabe())throw Error(`El texto de la lámina ${n+1} no cabe. Acórtalo un poco.`);
