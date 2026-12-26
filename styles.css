@@ -122,17 +122,14 @@ details strong {color: white}
 .metodo li + li::before {top: 29px}
 .nota {color: var(--gris); font-size: 15px}
 /* Equipo y contacto */
-.equipo {margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 6%}
-.equipo li {display: grid; gap: 24px; grid-template-columns: clamp(80px, 8vw, 100px) 1fr; border-top: 1px solid var(--borde); padding-block: 28px}
-.equipo h3 a {display: inline-block; padding-block: 10px; margin-block: -10px; text-decoration: none}
-.equipo h3 svg {color: var(--gris)}
-.equipo p {font-size: 17px; margin-top: 12px}
-.equipo .rol {color: var(--gris); font-family: var(--sans); font-size: 15px; margin-top: 6px}
-.retrato {background: var(--panel); border-radius: 50%; align-self: start; overflow: hidden; aspect-ratio: 1; display: grid; place-items: center}
-.retrato img {width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; filter: grayscale(1); transition: filter .3s}
-.retrato img[src*=gabriel] {object-position: 50% 15%}
-.retrato img[src*=martin] {object-position: 49% 50%}
-.retrato span {font: 24px var(--mono); color: #88dfff}
+.equipo {margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px clamp(28px, 4vw, 56px)}
+.equipo img {width: 152px; height: auto; border-radius: 50%; background: var(--panel); filter: grayscale(1); transition: filter .3s}
+.equipo h3 {margin-top: 24px}
+.equipo p {margin-top: 12px; font-size: 16px}
+.equipo .rol {margin-top: 6px; color: var(--cian)}
+.equipo .especialidad {color: white}
+.equipo .formacion {margin-top: 6px; color: var(--gris); font-size: 15px}
+.equipo a {display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); font-size: 15px; text-decoration: none}
 #contacto {padding-block: calc(var(--espacio) * .72); background: var(--cian); color: #000}
 #contacto p {color: inherit}
 #contacto a {min-height: var(--control); margin-top: 12px; font-weight: 700; text-decoration-color: currentColor; font-size: clamp(18px, 2vw, 24px)}
@@ -182,7 +179,7 @@ footer a {min-height: var(--control)}
   .portada {padding-block: 48px}
   .acciones {font-size: 15px}
   .boton {padding: 0 17px; gap: 12px}
-  .equipo li {grid-template-columns: 80px 1fr; gap: 16px}
+  .equipo {grid-template-columns: repeat(2, minmax(0, 1fr))}
   .columnas {gap: 32px}
 }
 @media (max-width: 800px) {
@@ -193,7 +190,7 @@ footer a {min-height: var(--control)}
   .barra .contacto {display: none}
   #menu {order: 1; width: 100%; gap: 0; flex-wrap: wrap}
   #menu a {width: 50%}
-  .columnas, #webinars, .equipo, .portada, .nota-cuerpo, .indice .titulares li:first-child a {grid-template-columns: minmax(0, 1fr)}
+  .columnas, #webinars, .portada, .nota-cuerpo, .indice .titulares li:first-child a {grid-template-columns: minmax(0, 1fr)}
   .portada {padding-block: 32px 40px; gap: 8px}
   .intro {max-width: 540px}
   .portada h1 {font-size: clamp(32px, 10vw, 52px)}
@@ -207,19 +204,15 @@ footer a {min-height: var(--control)}
   .indice .titulares li:first-child {padding-bottom: 40px}
   .indice .titulares li:first-child h2 {margin-top: 20px}
   .columnas {gap: 28px}
-  .equipo {margin-top: 32px}
-  .equipo li {grid-template-columns: 92px 1fr; padding-block: 28px}
+  .equipo {margin-top: 32px; gap: 48px 24px}
   footer {flex-wrap: wrap; gap: 20px; padding-block: 34px}
   footer p {order: 1; width: 100%}
 }
 @media (max-width: 480px) {
-  .equipo li {grid-template-columns: 76px 1fr}
-  .equipo li > div:last-child {display: contents}
-  .equipo h3,.equipo .rol {grid-column: 2}
-  .equipo h3 {align-self: end}
-  .equipo .rol {margin-top: -12px; line-height: 1.3}
-  .equipo p:last-child {grid-column: 1 / -1; margin-top: 0}
-  .retrato {grid-row: 1 / 3}
+  .equipo {grid-template-columns: minmax(0, 1fr); gap: 36px}
+  .equipo li {display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 18px}
+  .equipo img {width: 100%}
+  .equipo h3 {margin-top: 6px}
   .pruebas {padding: 20px}
   .acciones {gap: 16px}
   #inscripcion {padding: 22px 18px}

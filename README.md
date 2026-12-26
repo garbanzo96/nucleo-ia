@@ -51,4 +51,4 @@ Para consultar la lista desde una sesión privada en el servidor con SQLite inst
 
 Identidad visual de Núcleo IA, versión 4. Inter, IBM Plex Serif e IBM Plex Mono se sirven localmente con sus licencias en `assets/fonts/`.
 
-Retratos de [ENIGMA](https://www.grupoenigma.cl/es/miembros), [Universidad de Chile](https://filosofia.uchile.cl/noticias/174417/cefh-celebrara-congreso-de-estudios-nueva-constitucion), [Oscar Muñoz Moya](https://researchid.co/omunozmoya) y [Martín Barra-Acuña](https://martinbarra.achefa.cl/).
+Retratos aportados por cada integrante o tomados de su perfil de LinkedIn. El de Juan Castro viene de [ENIGMA](https://www.grupoenigma.cl/es/miembros).
