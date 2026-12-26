@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = s => { try { const u = new URL(s); return ['http:', 'https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
-let db, usuario='', candidatos=[], historias=[], temaActual=null, papers=[], prompts=[], config=[], posts=[], post, current=0, candidateId=null;
+let db, usuario='', candidatos=[], historias=[], temaActual=null, papers=[], prompts=[], config=[], posts=[], inscritos=[], post, current=0, candidateId=null;
 // Fotos del borrador abierto: ruta privada → {url, vertical, file pendiente de subir}. La general va en post.imagen_privada; la propia, en lamina.imagen.
 const fotos=new Map();let modoFoto='',marcadas=new Set();
 let imageSelection=0, imageValidation=false;
@@ -46,6 +46,7 @@ const RADAR=['candidatos','historias','trabajos'],COLUMNAS={
  historias:q=>q.select('*',{count:'exact'}).in('estado',['nuevo','guardado']).order('estado').order('creado_en',{ascending:false}),
  papers:q=>q.select('id,doi,titulo,autores,venue,anio,abstract,url_abierta,url,pregunta,metodo,n,hallazgo,limites,citas,texto_fuente,ficha_basada_en_abstract,creado_en').order('creado_en',{ascending:false}),
  posts:q=>q.select('id,candidato_id,formato,tipo_gancho,laminas,descripcion,sugerencia_imagen,credito_imagen,checklist,estado,aprobado_por,aprobado_en,url_web,fuente_primaria,revision,aprobacion,imagenes_aprobadas,imagen_privada,encuadre,oscurecimiento,ganchos,creado_en,publicado_en').order('creado_en',{ascending:false}),
+ inscripciones:q=>q.select('id,email,idioma,creado_en,confirmado_en',{count:'exact'}).order('creado_en',{ascending:false}),
  trabajos:q=>q.select('*').order('creado_en',{ascending:false}).limit(10)};
 async function query(table){const {data,error,count}=await (COLUMNAS[table]||(q=>q.select('*')))(db.from(table)); if(error) throw error; totales[table]=count; return data||[];}
 // Cada tabla se carga por separado: si una falla, el resto de la sala sigue funcionando.
@@ -54,8 +55,8 @@ async function cargar(tablas){const r=await Promise.allSettled(tablas.map(query)
  return Object.fromEntries(tablas.map((t,k)=>[t,r[k].status==='fulfilled'?r[k].value:null]));}
 function usarRadar(d){if(d.candidatos)candidatos=d.candidatos;if(d.historias)historias=d.historias;renderRadar(d.trabajos);renderLibrary()}
 async function refreshRadar(){usarRadar(await cargar(RADAR))}
-async function refresh(){const d=await cargar([...RADAR,'papers','prompts','config','fuentes','posts']);
- if(d.papers)papers=d.papers;if(d.prompts)prompts=d.prompts;if(d.config)config=d.config;if(d.posts)posts=d.posts;renderConfig(d.fuentes||[]);usarRadar(d);renderPosts();syncControls();}
+async function refresh(){const d=await cargar([...RADAR,'papers','prompts','config','fuentes','posts','inscripciones']);
+ if(d.papers)papers=d.papers;if(d.prompts)prompts=d.prompts;if(d.config)config=d.config;if(d.posts)posts=d.posts;if(d.inscripciones)inscritos=d.inscripciones;renderWebinars();renderConfig(d.fuentes||[]);usarRadar(d);renderPosts();syncControls();}
 // El radar tiene dos vistas: todas las notas recolectadas (todo lo que circula) e historias (notas del mismo
 // hecho agrupadas por la mesa de edición, con ficha en español). Nada se esconde: se filtra.
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}};
@@ -225,6 +226,28 @@ async function invoke(name,body){
   if(estado===401||estado===403&&/^Sin (acceso|sesión)/.test(message))message='tu sesión terminó. Aprieta Salir y entra de nuevo; tu borrador queda respaldado en este navegador.';throw Error(message)}
   if(data?.error)throw Error(data.error);return data;
 }
+// Webinars: la lista llega de la base y solo la función `webinars` escribe en ella.
+const enSantiago=(f,o)=>new Date(f).toLocaleString('es-CL',{timeZone:'America/Santiago',...o});
+function renderWebinars(){
+ const total=totales.inscripciones??inscritos.length;$('inscritos-total').textContent=miles(total);$('inscritos-vacio').hidden=!!inscritos.length;$('inscritos-descargar').disabled=!inscritos.length;
+ $('inscritos').innerHTML=inscritos.map(i=>`<tr><td>${esc(i.email)}</td><td>${i.idioma==='en'?'Inglés':'Español'}</td><td>${esc(enSantiago(i.creado_en,{dateStyle:'medium'}))}</td><td>${i.confirmado_en?'Enviada':'No salió'}</td><td><button class="quiet" data-quitar="${esc(i.id)}" aria-label="Quitar ${esc(i.email)}">Quitar</button></td></tr>`).join('');
+ const p=config.find(c=>c.clave==='webinar')?.valor;$('webinar-quitar').hidden=!p;
+ $('webinar-fecha').value=p?new Date(p.fecha).toLocaleString('sv-SE',{timeZone:'America/Santiago'}).replace(' ','T').slice(0,16):'';$('webinar-enlace').value=p?.enlace||'';
+ $('webinar-estado').textContent=p?`Programado para el ${enSantiago(p.fecha,{dateStyle:'full',timeStyle:'short',hourCycle:'h23'})} (Santiago).`:'Sin fecha todavía.';
+}
+// Un correo puede empezar con = + - @, que las planillas leen como fórmula: el apóstrofo lo deja como texto.
+const csv=filas=>'\ufeff'+filas.map(f=>f.map(v=>{const t=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(t)?"'":'')+t.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
+async function accionWebinar(body,listo){document.querySelectorAll('#webinars button').forEach(b=>b.disabled=true);notify('Un momento…');
+ try{const d=await invoke('webinars',body);await refresh();notify(listo(d))}catch(err){notify('No se pudo completar: '+err.message)}finally{document.querySelectorAll('#webinars button').forEach(b=>b.disabled=false);$('inscritos-descargar').disabled=!inscritos.length}}
+$('form-webinar').addEventListener('submit',e=>{e.preventDefault();const n=totales.inscripciones??inscritos.length;
+ if(!confirm(`Se enviará un correo con la fecha y el enlace a ${n===1?'1 inscrito':miles(n)+' inscritos'}. ¿Continuar?`))return;
+ accionWebinar({op:'programar',fecha:$('webinar-fecha').value,enlace:$('webinar-enlace').value.trim()},d=>`Fecha guardada. Correos enviados: ${d.enviados}.${d.incompleto?' Quedaron pendientes porque el servicio de correo no aceptó más; se reintenta solo cada hora.':''}`)});
+$('webinar-quitar').onclick=()=>{if(confirm('Se quitará la fecha y no saldrá el recordatorio. A quienes ya recibieron el aviso no se les escribe. ¿Continuar?'))accionWebinar({op:'programar',fecha:null},()=>'Fecha quitada.')};
+$('inscritos').onclick=e=>{const i=inscritos.find(x=>x.id===e.target.dataset.quitar);if(i&&confirm(`Se borrará ${i.email} de la lista. No se puede deshacer. ¿Continuar?`))accionWebinar({op:'baja',id:i.id},()=>'Inscripción borrada.')};
+$('inscritos-descargar').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv([['correo','idioma','inscripcion'],...inscritos.map(i=>[i.email,i.idioma,i.creado_en])])],{type:'text/csv;charset=utf-8'}));a.download='inscritos-webinars.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ // shortcut: la base entrega hasta 1.000 filas por consulta; paginar si la lista pasa de ahí.
+ if((totales.inscripciones??0)>inscritos.length)notify(`El archivo trae los ${miles(inscritos.length)} inscritos más recientes de ${miles(totales.inscripciones)}.`)};
 function renderPosts(){const selected=$('post-lista').value;$('post-lista').innerHTML='<option value="">Selecciona un borrador</option>'+posts.map(p=>`<option value="${esc(p.id)}">${esc(p.laminas?.[0]?.titulo||'Sin título')} · ${p.publicado_en&&p.estado!=='publicado'?'corrección, ':''}${esc(p.estado==='aprobado'?'borrador':p.estado)}</option>`).join('');$('post-lista').value=selected}
 $('abrir-post').onclick=async()=>{const p=posts.find(x=>x.id===$('post-lista').value);if(!p){notify('Selecciona un borrador.');return}if(dirty&&post.laminas.some(l=>l.titulo||l.cuerpo)&&!confirm('Hay cambios sin guardar. ¿Abrir el borrador seleccionado?'))return;setBusy(true);try{post=normalizarPost(structuredClone(p));candidateId=post.candidato_id;temaActual=null;alternas={base:'',urls:[]};respaldar(null);current=0;clearImage();dirty=false;renderHooks();fillEditor();if(post.estado==='publicado')comprobarSitio(post.id);await cargarFotos();notify(post.estado==='publicado'?'Nota publicada abierta. Si cambias algo y guardas, empieza una corrección: el sitio no cambia hasta que la publiques.':'Borrador abierto.')}catch(err){notify('Borrador abierto, pero '+err.message)}finally{setBusy(false)}};
 async function guardar(){for(const ruta of rutasFotos()){const f=fotos.get(ruta);if(!f?.file)continue;const {error}=await db.storage.from('imagenes-privadas').upload(ruta,f.file,{contentType:f.file.type,upsert:false});if(error&&!/exist|duplicate/i.test(error.message))throw Error('una foto no se pudo subir. Intenta de nuevo o quítala.');delete f.file}const data=await invoke('guardar_post',post);post.id=data.id;post.revision=data.revision;post.estado=data.estado;dirty=false;respaldar(null);await refresh()}
@@ -290,7 +313,7 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
   const noDisponible={message:'La demostración no guarda datos ni llama servicios.'};
   db={functions:{invoke:async()=>({error:noDisponible})},rpc:async()=>({error:noDisponible}),from:()=>({select:async()=>({data:[],error:noDisponible}),update:()=>({eq:async()=>({error:noDisponible})})}),auth:{signOut:async()=>{}}};
   usuario='Demostración local';candidatos=['Ejemplo ficticio: un estudio sobre IA y memoria en estudiantes secundarios','Ejemplo ficticio: el Senado discute un proyecto de ley de inteligencia artificial','Ejemplo ficticio: un chatbot inventa fallos judiciales en un juicio','Ejemplo ficticio: investigadores debaten si los modelos tienen agencia'].map((titulo,i)=>({id:'ejemplo'+i,titulo,resumen:'Este tema solo sirve para revisar la interfaz. Aquí iría la breve reseña de la nota que entrega el feed del medio.',url:'https://ejemplo.cl/nota'+i,estado:i===1?'guardado':'nuevo',creado_en:'2026-11-1'+i+'T10:00:00Z',puntaje:null}));historias=[{id:'h0',titulo:'Ejemplo ficticio: Chile firma acuerdo con una empresa de IA',resumen:'Reseña de ejemplo.',puntaje:8.4,cobertura:3,categoria:'chile_latam',estado:'nuevo',notas:[]}];
-  config=[{clave:'formatos',valor:['noticia explicada','paper en simple']},{clave:'cuenta_instagram',valor:'@nucleo.ia_'}];prompts=[];posts=[];papers=[];
+  config=[{clave:'formatos',valor:['noticia explicada','paper en simple']},{clave:'cuenta_instagram',valor:'@nucleo.ia_'},{clave:'webinar',valor:{fecha:'2027-03-18T22:00:00Z',enlace:'https://ejemplo.cl/reunion'}}];inscritos=['ana','bruno','carla'].map((n,i)=>({id:'i'+i,email:n+'@ejemplo.cl',idioma:i===2?'en':'es',creado_en:'2026-12-2'+i+'T15:00:00Z',confirmado_en:i===1?null:'2026-12-20T15:00:00Z'}));renderWebinars();prompts=[];posts=[];papers=[];
   post=blankPost();post.laminas=['gancho','hecho','dato','contexto','reflexion','pregunta'].map((tipo,i)=>({tipo,titulo:['¿Qué significa que una IA tome decisiones?','','1 de cada 3','','Una idea por lámina','¿Debería prohibirse o enseñarse?'][i],cuerpo:i?'Contenido ficticio para revisar la presentación de cada tipo de lámina en el carrusel.':'',fuente:'Fuente de ejemplo',alt:'Lámina de ejemplo'}));
   $('entrando').hidden=true;$('app').hidden=false;$('usuario').textContent=usuario;
   const banner=document.createElement('p');banner.textContent='Demostración local · datos ficticios · no guarda ni publica';banner.className='demo-banner';$('app').prepend(banner);

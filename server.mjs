@@ -253,35 +253,58 @@ function sendStatic(req, res, filePath, isSala) {
   }
 }
 
-// Una sola lista para el ciclo, compartida por ambas portadas.
-// La base nunca debe quedar en el directorio de archivos públicos.
-async function abrirInscripciones() {
-  const dir = process.env.WEBINARS_DIR;
-  if (!dir) return null;
-  try {
-    if (!path.isAbsolute(dir)) throw Error();
-    const base = fs.realpathSync(dir);
-    const raiz = fs.realpathSync(ROOT);
-    if (base === raiz || base.startsWith(raiz + path.sep)) throw Error();
-    const file = path.join(base, 'webinars.sqlite');
-    const fd = fs.openSync(file, fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_NOFOLLOW, 0o600);
-    fs.closeSync(fd);
-    const { DatabaseSync } = await import('node:sqlite');
-    const db = new DatabaseSync(file);
-    db.exec(`CREATE TABLE IF NOT EXISTS inscripciones (
-      email TEXT PRIMARY KEY NOT NULL,
-      idioma TEXT NOT NULL,
-      consentimiento TEXT NOT NULL,
-      registrado_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )`);
-    return db;
-  } catch {
-    console.error('Inscripciones deshabilitadas. Revisa WEBINARS_DIR, sus permisos y la versión de Node.');
-    return null;
-  }
+// Sesión del usuario compartido de la sala en Supabase.
+async function iniciarSesion() {
+  const r = await fetch(`${CONEXION.url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: CONEXION.anon, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: CONEXION.email, password: SALA_PASSWORD }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error(`Supabase respondió HTTP ${r.status}`);
+  const { access_token, refresh_token } = await r.json();
+  return { access_token, refresh_token };
 }
 
-const inscripciones = await abrirInscripciones();
+// Las inscripciones viven en Supabase. Este servidor es el único paso público: valida, limita y llama a la
+// función `webinars` con la sesión de la sala, así la lista nunca queda expuesta.
+const CON_WEBINARS = !!(SALA_PASSWORD && CONEXION);
+let tokenSala = null; // { token, hasta }
+async function llamarWebinars(cuerpo) {
+  for (let intento = 0; intento < 2; intento++) {
+    if (!tokenSala || Date.now() > tokenSala.hasta) {
+      tokenSala = { token: (await iniciarSesion()).access_token, hasta: Date.now() + 50 * 60 * 1000 };
+    }
+    const r = await fetch(`${CONEXION.url}/functions/v1/webinars`, {
+      method: 'POST',
+      headers: { apikey: CONEXION.anon, Authorization: `Bearer ${tokenSala.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+      signal: AbortSignal.timeout(cuerpo.op === 'pendientes' ? 140000 : 15000),
+    });
+    if (r.ok) return r.json();
+    if (r.status !== 401 && r.status !== 403) throw new Error(`función webinars: HTTP ${r.status}`);
+    tokenSala = null; // Sesión vencida o revocada: se abre otra una sola vez.
+  }
+  throw new Error('función webinars: sin acceso');
+}
+
+// Avisos de fecha y recordatorios. La base impide repetirlos, aunque haya dos servidores durante un despliegue.
+if (CON_WEBINARS) {
+  setInterval(() => llamarWebinars({ op: 'pendientes' }).catch((err) => console.error('Recordatorios:', err.message)), 60 * 60 * 1000).unref();
+}
+
+let disponibilidad = { valor: false, hasta: 0 };
+async function webinarsDisponibles() {
+  if (CON_WEBINARS && Date.now() > disponibilidad.hasta) {
+    const valor = await llamarWebinars({ op: 'estado' }).then((d) => d.disponible === true, (err) => {
+      console.error('Inscripciones:', err.message);
+      return false;
+    });
+    disponibilidad = { valor, hasta: Date.now() + 60 * 1000 };
+  }
+  return disponibilidad.valor;
+}
+
 const envios = new Map();
 async function webinars(req, res) {
   function responder(status, datos = {}) {
@@ -290,9 +313,9 @@ async function webinars(req, res) {
     res.writeHead(status, headers);
     res.end(JSON.stringify(datos));
   }
-  if (req.method === 'GET') return responder(200, { disponible: !!inscripciones });
+  if (req.method === 'GET') return responder(200, { disponible: await webinarsDisponibles() });
   if (req.method !== 'POST') return responder(405);
-  if (!inscripciones) return responder(503);
+  if (!CON_WEBINARS) return responder(503);
   if (req.headers['sec-fetch-site'] === 'cross-site') return responder(403);
   if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') return responder(415);
 
@@ -312,12 +335,63 @@ async function webinars(req, res) {
       email.length > 254 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email) ||
       email.startsWith('.') || email.includes('..') || email.includes('.@')) return responder(400);
   try {
-    inscripciones.prepare(`INSERT INTO inscripciones (email, idioma, consentimiento)
-      VALUES (?, ?, 'webinars-v1') ON CONFLICT(email) DO NOTHING`).run(email, data.idioma);
-    return responder(200, { inscrito: true });
-  } catch {
+    const { inscrito, correo } = await llamarWebinars({ op: 'inscribir', email, idioma: data.idioma });
+    return responder(inscrito === true ? 200 : 503, { inscrito, correo });
+  } catch (err) {
+    console.error('Inscripción:', err.message);
     return responder(503);
   }
+}
+
+// Enlace de baja de los correos. Abrirlo no borra nada (los antivirus abren los enlaces): borra el botón, o el
+// «Cancelar suscripción» del propio correo, que envía un POST a la misma dirección (RFC 8058).
+async function baja(req, res, params) {
+  const en = params.get('lang') === 'en';
+  const id = params.get('id') || '';
+  const valido = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+  let status = valido ? 200 : 400;
+  let texto = valido
+    ? (en ? 'We will delete your email address from the webinar list.' : 'Borraremos tu correo de la lista de webinars.')
+    : (en ? 'This link is incomplete. Open it again from the email.' : 'El enlace está incompleto. Ábrelo de nuevo desde el correo.');
+  let boton = valido;
+  if (!['GET', 'HEAD', 'POST'].includes(req.method)) {
+    res.writeHead(405, { ...baseHeaders(true), Allow: 'GET, POST' });
+    res.end();
+    return;
+  }
+  if (req.method === 'POST' && valido) {
+    boton = false;
+    try {
+      if (!CON_WEBINARS) throw new Error('sin configurar');
+      await llamarWebinars({ op: 'baja', id });
+      texto = en ? 'Done. We deleted your email address and will not write to you again.' : 'Listo. Borramos tu correo y no volveremos a escribirte.';
+    } catch (err) {
+      console.error('Baja:', err.message);
+      status = 503;
+      texto = en ? 'We could not complete the request. Try again in a few minutes or write to gabriel.salas@uchile.cl.'
+        : 'No pudimos completar la baja. Prueba de nuevo en unos minutos o escribe a gabriel.salas@uchile.cl.';
+    }
+  }
+  const titulo = en ? 'Unsubscribe' : 'Darse de baja';
+  res.writeHead(status, { ...baseHeaders(true), 'Referrer-Policy': 'no-referrer', 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(`<!doctype html>
+<html lang="${en ? 'en' : 'es-CL'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${titulo} · Núcleo IA</title>
+<link rel="icon" type="image/png" href="/assets/icono-48.png">
+<link rel="stylesheet" href="/base.css?v=8">
+</head>
+<body class="acceso">
+<main class="acceso-caja">
+  <a href="/${en ? 'en/' : ''}"><img class="logo" src="/assets/logo.svg" alt="${en ? 'Back to Núcleo IA' : 'Volver al sitio de Núcleo IA'}"></a>
+  <h1>${titulo}</h1>
+  <p>${texto}</p>
+  ${boton ? `<form method="post"><button type="submit" class="primary">${titulo}</button></form>` : ''}
+</main>
+</body>
+</html>`);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -439,19 +513,8 @@ const server = http.createServer(async (req, res) => {
         let status = 502;
         let sesion = {};
         try {
-          const r = await fetch(`${CONEXION.url}/auth/v1/token?grant_type=password`, {
-            method: 'POST',
-            headers: { apikey: CONEXION.anon, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: CONEXION.email, password: SALA_PASSWORD }),
-            signal: AbortSignal.timeout(10000),
-          });
-          if (r.ok) {
-            const { access_token, refresh_token } = await r.json();
-            sesion = { access_token, refresh_token };
-            status = 200;
-          } else {
-            console.error(`Sesión de la sala: Supabase respondió HTTP ${r.status}`);
-          }
+          sesion = await iniciarSesion();
+          status = 200;
         } catch (err) {
           console.error('Sesión de la sala:', err.message);
         }
@@ -462,6 +525,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/webinars') return await webinars(req, res);
+    if (pathname === '/api/webinars/baja') return await baja(req, res, url.searchParams);
 
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, baseHeaders(isSala));

@@ -97,4 +97,26 @@ Si quieres revocar el acceso de la CLI en este Mac: `npx -y supabase@2.40.7 logo
 
 Hará falta una cuenta profesional y una aplicación de Meta con el permiso `instagram_business_content_publish`. La API acepta carruseles de hasta 20 JPEG en URL públicas y tiene un tope diario que se consulta en `content_publishing_limit`. Revisa la [documentación de Meta](https://developers.facebook.com/docs/instagram-platform/content-publishing/) antes de activarla. Esta fase no está activa.
 
+## 9. Webinars
+
+El formulario de la portada se abre solo cuando están estos pasos. Mientras falte alguno, muestra el correo de contacto.
+
+1. Crea una cuenta gratuita en [resend.com](https://resend.com). En Domains agrega `nucleo-ia.cl`.
+2. Resend entrega tres registros: un MX y un TXT con nombre `send`, y un TXT con nombre `resend._domainkey`. Quien administra Cloudflare los agrega tal cual, en «solo DNS». No tocan la web ni el correo actual. Espera a que Resend marque el dominio como verificado; puede tardar hasta 72 horas.
+3. En API Keys crea una clave con permiso «Sending access», limitada a `nucleo-ia.cl`, y guárdala como secreto:
+
+   ```sh
+   read -rs "V?Clave de Resend: " && npx -y supabase@2.40.7 secrets set RESEND_API_KEY="$V"; unset V
+   ```
+
+4. Aplica la migración y despliega la función, en este orden y **antes** de publicar la web:
+
+   ```sh
+   npx -y supabase@2.40.7 db push
+   npx -y supabase@2.40.7 functions deploy webinars
+   ```
+
+5. Publica la web. `SALA_PASSWORD` en Railway debe ser la del usuario compartido (sección 2).
+6. Comprueba que https://nucleo-ia.cl/api/webinars responda `{"disponible":true}`. Inscríbete con un correo tuyo, revisa que llegue la confirmación y prueba la baja.
+
 Nota: GitHub Pages sirve el `robots.txt` del proyecto bajo `/nucleo-ia/`, pero los buscadores leen el de la raíz del dominio. La sala lleva `noindex`; ninguna de las dos cosas reemplaza el acceso con contraseña. El modelo de embeddings es `gemini-embedding-2` con 768 dimensiones, según la [guía de Google](https://ai.google.dev/gemini-api/docs/embeddings).

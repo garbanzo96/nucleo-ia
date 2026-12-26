@@ -56,7 +56,7 @@
       'La inscripción en línea no está disponible. Escríbenos para inscribirte.',
       'Online registration is unavailable. Email us to sign up.', true);
     message('Consultando disponibilidad…', 'Checking availability…');
-    fetch(form.action, { signal: AbortSignal.timeout(8000) })
+    fetch(form.action, { signal: AbortSignal.timeout(20000) })
       .then(r => r.ok && r.json())
       .then(data => {
         if (data?.disponible !== true) return unavailable();
@@ -75,12 +75,15 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, consentimiento: form.elements.consentimiento.checked, idioma: en ? 'en' : 'es' }),
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(30000),
         });
-        if (response.ok && (await response.json()).inscrito === true) {
+        const data = response.ok && await response.json();
+        if (data?.inscrito === true) {
           form.reset();
           fields.hidden = true;
-          message('Tu correo quedó inscrito en el ciclo de webinars.', 'Your email is registered for the webinar series.');
+          if (data.correo) message('Listo. Te enviamos un correo de confirmación.', 'Done. We sent you a confirmation email.');
+          else message('Quedaste en la lista, pero no pudimos enviar el correo de confirmación. Te escribiremos con la fecha.',
+            'You are on the list, but we couldn’t send the confirmation email. We will write to you with the date.');
           status.tabIndex = -1;
           status.focus({ preventScroll: true });
           return;

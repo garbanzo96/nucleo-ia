@@ -115,6 +115,20 @@ function setup(){
 const publicaBien=(w,db,calls,enLinea=()=>true)=>{const inv=db.functions.invoke;db.functions.invoke=async(n,o)=>{if(n!=='publicar_web')return inv(n,o);calls.push({name:n,body:o.body});return {data:o.body.comprobar?{estado:'publicado',en_linea:enLinea(),url:'https://nucleo-ia.cl/notas/x/'}:{estado:'publicado',url:'https://nucleo-ia.cl/notas/x/'}}}};
 
 const CASOS=[
+['Webinars: lista escapada, CSV sin fórmulas y aviso solo tras confirmar',async()=>{
+ const {w,db,calls,rows}=setup(),d=w.document,$=id=>d.getElementById(id);let pregunta='',seguir=false,archivo;w.confirm=t=>{pregunta=t;return seguir};
+ rows.inscripciones=[{id:'i1',email:'=1+1@x.cl',idioma:'es',creado_en:'2026-12-20T15:00:00Z',confirmado_en:null},{id:'i2',email:'<b>@x.cl',idioma:'en',creado_en:'2026-12-20T15:00:00Z',confirmado_en:'2026-12-20T15:00:00Z'}];
+ rows.config=[...rows.config,{clave:'webinar',valor:{fecha:'2027-01-12T22:00:00.000Z',enlace:'https://meet.example/a'}}];
+ const inv=db.functions.invoke;db.functions.invoke=async(n,o)=>{if(n!=='webinars')return inv(n,o);calls.push({name:n,body:o.body});return {data:{enviados:2,incompleto:false}}};
+ await w.__test.load();
+ assert.equal($('inscritos-total').textContent,'2');assert.equal($('inscritos').querySelector('b'),null);assert.match($('inscritos').textContent,/No salió/);
+ assert.equal($('webinar-fecha').value,'2027-01-12T19:00');
+ w.Blob=class{constructor(p){archivo=p.join('')}};w.HTMLAnchorElement.prototype.click=()=>{};$('inscritos-descargar').onclick();
+ assert.match(archivo,/"'=1\+1@x\.cl"/);
+ const enviar=()=>{$('form-webinar').dispatchEvent(new w.Event('submit',{cancelable:true}));return new Promise(r=>setImmediate(()=>setImmediate(r)))};
+ await enviar();assert.match(pregunta,/2 inscritos/);assert.equal(calls.filter(c=>c.name==='webinars').length,0);
+ seguir=true;await enviar();assert.deepEqual({...calls.find(c=>c.name==='webinars').body},{op:'programar',fecha:'2027-01-12T19:00',enlace:'https://meet.example/a'});
+}],
 ['un solo botón guarda, avisa, aprueba y publica',async()=>{
  const {w,db,calls}=setup(),d=w.document,$=id=>d.getElementById(id);let pregunta='';publicaBien(w,db,calls);w.confirm=t=>{pregunta=t;return true};
  assert(!$('publicar-web').disabled);assert.match($('faltantes').textContent,/Todo listo/);await $('publicar-web').onclick();

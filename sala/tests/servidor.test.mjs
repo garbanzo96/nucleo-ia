@@ -8,6 +8,8 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {atender} from '../supabase/functions/_shared/webinars.mjs';
+import {baseMemoria} from '../supabase/functions/tests/base_memoria.mjs';
 const raiz=fileURLToPath(new URL('../..',import.meta.url)),clave='clave-de-prueba';
 function esperarServidor(proc){
  return new Promise((ok,mal)=>{
@@ -115,54 +117,55 @@ test('la puerta entrega la sesión de Supabase solo con cookie y nunca la contra
  }finally{p.kill();supabase.close();fs.rmSync(dir,{recursive:true})}
 });
 
-test('sin almacenamiento configurado no se confirman inscripciones',async()=>{
- const r=await pedir('/api/webinars');
- assert.deepEqual(JSON.parse(r.texto),{disponible:false});
- assert.equal((await pedir('/api/webinars',{method:'POST'})).status,503);
-});
+// Supabase simulado con la lógica real de la función `webinars` y una base en memoria. No sale ningún correo.
+async function conWebinars(t,{resend=true}={}){
+ const estado={tokens:0,rechazar:false,correos:[],falla:false},db=baseMemoria();
+ const enviar=resend?async l=>{if(estado.falla)return false;estado.correos.push(...l);return true}:null;
+ const supabase=http.createServer((q,s)=>{let b='';q.on('data',x=>b+=x).on('end',async()=>{
+  if(q.url.startsWith('/auth/'))return s.end(JSON.stringify({access_token:'t'+ ++estado.tokens,refresh_token:'r'}));
+  if(q.url!=='/functions/v1/webinars'||q.headers.authorization!=='Bearer t'+estado.tokens||estado.rechazar){estado.rechazar=false;return s.writeHead(403).end('{}')}
+  try{s.end(JSON.stringify(await atender(JSON.parse(b),{db,enviar})))}catch{s.writeHead(422).end('{}')}
+ })}).listen(0,'127.0.0.1');await once(supabase,'listening');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'webinars-'));fs.mkdirSync(dir+'/sala');
+ fs.writeFileSync(dir+'/sala/conexion.js',fs.readFileSync(raiz+'sala/conexion.js','utf8').replace(/https:\/\/[a-z]+\.supabase\.co(?=')/,'http://127.0.0.1:'+supabase.address().port));
+ const libre=net.createServer().listen(0,'127.0.0.1');await once(libre,'listening');const port=libre.address().port;libre.close();await once(libre,'close');
+ const p=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(port),ROOT_DIR:dir,BIND_ADDRESS:'127.0.0.1',SALA_PASSWORD:clave},stdio:['ignore','pipe','ignore']});
+ t.after(()=>{p.kill();supabase.close();fs.rmSync(dir,{recursive:true})});
+ await esperarServidor(p);
+ return {url:`http://127.0.0.1:${port}/api/webinars`,db,estado};
+}
+const inscribir=(url,campos={},headers={})=>fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify({email:' Persona@example.org ',consentimiento:true,idioma:'es',...campos})});
 
-test('webinars valida consentimiento, protege la lista y evita duplicados entre idiomas',async t=>{
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'webinars-'));
- const libre=net.createServer().listen(0,'127.0.0.1');
- await once(libre,'listening');
- const port=libre.address().port;
- libre.close();
- await once(libre,'close');
- const p=spawn(process.execPath,[raiz+'server.mjs'],{
-  env:{PORT:String(port),ROOT_DIR:raiz,BIND_ADDRESS:'127.0.0.1',WEBINARS_DIR:dir},
-  stdio:['ignore','pipe','inherit']
- });
- t.after(()=>{p.kill();fs.rmSync(dir,{recursive:true})});
- await once(p.stdout,'data');
- const url='http://127.0.0.1:'+port+'/api/webinars';
- const post=(campos={},headers={})=>fetch(url,{
-  method:'POST',headers:{'content-type':'application/json',...headers},
-  body:JSON.stringify({email:' Persona@example.org ',consentimiento:true,idioma:'es',...campos})
- });
+test('sin conexión o sin servicio de correo, el formulario queda cerrado',async t=>{
+ const libre=net.createServer().listen(0,'127.0.0.1');await once(libre,'listening');const port=libre.address().port;libre.close();await once(libre,'close');
+ const p=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(port),ROOT_DIR:raiz,BIND_ADDRESS:'127.0.0.1'},stdio:['ignore','pipe','ignore']});t.after(()=>p.kill());await esperarServidor(p);
+ const url=`http://127.0.0.1:${port}/api/webinars`;
+ assert.deepEqual(await (await fetch(url)).json(),{disponible:false});
+ assert.equal((await inscribir(url)).status,503);
+ const {url:sinCorreo,db}=await conWebinars(t,{resend:false});
+ assert.deepEqual(await (await fetch(sinCorreo)).json(),{disponible:false});
+ assert.equal((await inscribir(sinCorreo)).status,503);assert.equal(db.filas.length,0);
+});
+test('la inscripción se valida, confirma por correo una vez y limita los intentos',async t=>{
+ const {url,db,estado}=await conWebinars(t);
  assert.deepEqual(await (await fetch(url)).json(),{disponible:true});
- assert.equal((await post({consentimiento:false})).status,400);
- assert.equal((await post({consentimiento:'true'})).status,400);
- assert.equal((await post({email:'sin-correo'})).status,400);
- assert.equal((await post({idioma:'otro'})).status,400);
- assert.equal((await post({}, {'content-type':'text/plain'})).status,415);
- assert.equal((await post({email:'x'.repeat(3000)})).status,413);
- for(const datos of [{},{email:'persona@example.org',idioma:'en'}]){
-  const respuesta=await post(datos);
-  assert.equal(respuesta.status,200);
-  assert.equal(respuesta.headers.get('cache-control'),'no-store');
-  assert.deepEqual(await respuesta.json(),{inscrito:true});
+ for(const [campos,headers,status] of [[{consentimiento:'true'},{},400],[{email:'sin-correo'},{},400],[{idioma:'otro'},{},400],[{},{'content-type':'text/plain'},415],[{},{'sec-fetch-site':'cross-site'},403],[{email:'x'.repeat(3000)},{},413]])
+  assert.equal((await inscribir(url,campos,headers)).status,status,JSON.stringify(campos).slice(0,60));
+ estado.rechazar=true; // La sesión guardada venció: el servidor abre otra sin que la persona lo note.
+ for(const campos of [{},{email:'persona@example.org',idioma:'en'}]){
+  const r=await inscribir(url,campos);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(await r.json(),{inscrito:true,correo:true});
  }
- const {DatabaseSync}=await import('node:sqlite');
- const db=new DatabaseSync(path.join(dir,'webinars.sqlite'),{readOnly:true});
- const rows=db.prepare('SELECT * FROM inscripciones').all();
- db.close();
- assert.equal(rows.length,1);
- assert.equal(rows[0].email,'persona@example.org');
- assert.equal(rows[0].idioma,'es');
- assert.equal(rows[0].consentimiento,'webinars-v1');
- assert.ok(rows[0].registrado_utc);
- assert.deepEqual(await (await fetch(url)).json(),{disponible:true});
- assert.equal((await fetch(new URL('/webinars.sqlite',url))).status,404);
- for(let i=0;i<3;i++) await post();
- assert.equal((await post()).status,429);
+ assert.equal(estado.tokens,2);assert.deepEqual(db.filas.map(f=>[f.email,f.idioma]),[['persona@example.org','es']]);assert.equal(estado.correos.length,1);
+ estado.falla=true;assert.deepEqual(await (await inscribir(url,{email:'b@example.org'})).json(),{inscrito:true,correo:false});
+ for(let i=0;i<4;i++)await inscribir(url,{email:'mala'});
+ assert.equal((await inscribir(url)).status,429);
+});
+test('el enlace de baja pide confirmar y borra la fila solo con POST',async t=>{
+ const {url,db,estado}=await conWebinars(t);await inscribir(url);
+ const enlace=estado.correos[0].headers['List-Unsubscribe'].slice(1,-1).replace('https://nucleo-ia.cl/api/webinars',url);
+ const abrir=await fetch(enlace);assert.equal(abrir.status,200);assert.equal(abrir.headers.get('x-robots-tag'),'noindex, nofollow');assert.match(await abrir.text(),/<button/);
+ assert.equal(db.filas.length,1);
+ const malo=await fetch(url+'/baja?id="><script>',{method:'POST'});assert.equal(malo.status,400);assert.doesNotMatch(await malo.text(),/<script|<button/);
+ const listo=await fetch(enlace,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'List-Unsubscribe=One-Click'});
+ assert.equal(listo.status,200);assert.match(await listo.text(),/Borramos tu correo/);assert.equal(db.filas.length,0);
 });

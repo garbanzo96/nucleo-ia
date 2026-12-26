@@ -16,7 +16,7 @@ const FILAS = {
   fuentes: `(id,nombre,url,tipo) values ('x','X','https://x.cl','n')`, candidatos: `(titulo,url) values ('X','https://x.cl/z')`,
   papers: `(titulo) values ('X')`, posts: `(formato,tipo_gancho) values ('historia','cifra concreta')`,
   prompts: `(agente,version,contenido) values ('x',1,'x')`, config: `values ('x','1')`, trabajos: `(tipo) values ('noticias')`, historias: `(titulo) values ('X')`,
-  miembros_sala: `values ('${AJENO}')`, publicacion_lock: `(id) values (false)`,
+  miembros_sala: `values ('${AJENO}')`, publicacion_lock: `(id) values (false)`, inscripciones: `(email,idioma) values ('x@x.cl','es')`,
 };
 const TABLAS = Object.keys(FILAS);
 
@@ -211,6 +211,34 @@ test('migraciones y políticas de la sala', {skip: !dir && 'Falta PGLITE_DIR'}, 
   await t.test('el bucket público solo acepta JPEG', async () => {
     const {rows} = await db.query(`select public, allowed_mime_types, file_size_limit::int from storage.buckets where id = 'laminas-publicadas'`);
     assert.deepEqual(rows[0], {public: true, allowed_mime_types: ['image/jpeg'], file_size_limit: 2000000});
+  });
+
+  await t.test('inscripciones: la sala solo lee; el servidor confirma una vez al día y reparte sin repetir', async () => {
+    const uno = (sql, p) => db.query(sql, p).then(r => r.rows);
+    await conRol(db, 'service_role', null, async () => {
+      const inscribir = e => uno('select public.inscribir_webinar($1, $2) id', [e, 'es']).then(r => r[0].id);
+      const id = await inscribir('a@x.cl');
+      assert.ok(id); assert.equal(await inscribir('a@x.cl'), null, 'repetir no vuelve a confirmar');
+      await uno(`update public.inscripciones set confirmado_en = null where id = $1`, [id]);
+      assert.equal(await inscribir('a@x.cl'), id, 'si el correo no salió, se reintenta');
+      await inscribir('b@x.cl'); await inscribir('c@x.cl');
+      await falla(inscribir('Mayuscula@x.cl'), /check constraint/);
+      const reclamar = (tipo, v, n) => uno('select * from public.reclamar_webinar($1, $2, $3)', [tipo, v, n]).then(r => r.length);
+      const v1 = '2027-01-01T00:00:00Z', v2 = '2027-01-02T00:00:00Z';
+      assert.deepEqual([await reclamar('aviso', v1, 2), await reclamar('aviso', v1, 2), await reclamar('aviso', v1, 2)], [2, 1, 0]);
+      assert.deepEqual([await reclamar('recordatorio', v1, 9), await reclamar('recordatorio', v1, 9)], [3, 0]);
+      assert.deepEqual([await reclamar('recordatorio', v2, 9), await reclamar('aviso', v2, 9)], [3, 0], 'el recordatorio reemplaza al aviso');
+    });
+    await conRol(db, 'authenticated', MIEMBRO, async () => {
+      assert.equal((await uno('select id from public.inscripciones')).length, 3);
+      await falla(db.query('delete from public.inscripciones'), /permission denied/);
+      await falla(db.query(`select public.inscribir_webinar('d@x.cl','es')`), /permission denied/);
+    });
+    for (const [rol, uid] of [['anon', null], ['authenticated', AJENO]]) {
+      const filas = await como(db, rol, uid, 'select id from public.inscripciones').then(r => r.rows.length, () => 0);
+      assert.equal(filas, 0, rol);
+      await falla(como(db, rol, uid, `select * from public.reclamar_webinar('aviso', now(), 1)`), /permission denied/);
+    }
   });
 
   await t.test('búsqueda vectorial', async () => {

@@ -12,26 +12,31 @@ Para correr toda la suite local de pruebas y sintaxis en paralelo (Python, Node,
 make          # o ./pruebas.sh
 ```
 
-Para probar la web y las inscripciones desde la raíz del repositorio, usa Node 22.14 o superior de la rama 22. El servidor usa el módulo integrado `node:sqlite`. No requiere instalar paquetes.
+Para ver la web desde la raíz del repositorio usa Node 22.14 o superior de la rama 22. No requiere instalar paquetes.
 
 ```sh
-export WEBINARS_DIR="$(mktemp -d)"
 BIND_ADDRESS=127.0.0.1 PORT=4173 ROOT_DIR="$PWD" node server.mjs
 ```
 
-Abre [la portada](http://127.0.0.1:4173/), [los webinars](http://127.0.0.1:4173/#webinars) o [la versión en inglés](http://127.0.0.1:4173/en/). Esa carpeta es temporal. Usa solo correos de prueba. Para revisar el servidor y el generador de notas, ejecuta `node --test sala/tests/servidor.test.mjs sala/supabase/functions/tests/*.test.mjs`.
+Abre [la portada](http://127.0.0.1:4173/) o [la versión en inglés](http://127.0.0.1:4173/en/). Así, sin `SALA_PASSWORD`, el formulario de webinars queda cerrado. Las pruebas recorren la inscripción, los correos y la baja con servicios simulados: `node --test sala/tests/servidor.test.mjs sala/supabase/functions/tests/*.test.mjs`.
 
-## Inscripción al ciclo de webinars
+## Webinars
 
-La inscripción permite recibir las fechas y los enlaces del ciclo. No reserva un cupo en una sesión específica. Antes de anunciar el primer encuentro, confirma tema, expositor, fecha, hora de Santiago y enlace. Actualiza las dos portadas.
+El recorrido completo:
 
-1. En el servidor Node, configura `WEBINARS_DIR` con la ruta absoluta de una carpeta privada, existente y escribible, fuera de `ROOT_DIR`. En Railway se necesita un volumen persistente, por ejemplo en `/data`, con `WEBINARS_DIR=/data` y una sola instancia del servidor. Mantén una copia de respaldo privada.
-2. Al iniciar, el servidor crea `webinars.sqlite`. Si falta la configuración, el formulario queda deshabilitado y ofrece contacto por correo. Un servidor estático como GitHub Pages o `python3 -m http.server` tampoco procesa inscripciones.
-3. Comprueba que `GET /api/webinars` devuelva `{"disponible":true}`. Prueba el formulario y verifica que la inscripción persista al reiniciar. El servidor comprueba el correo y el consentimiento y limita a 10 intentos por IP en 15 minutos. Repetir un correo conserva la primera inscripción.
-4. La tabla `inscripciones` guarda correo normalizado, idioma de la portada, fecha UTC y consentimiento `webinars-v1` para enviar información de estos webinars. La API pública no entrega la lista. Solo quien tenga acceso al archivo debe consultar o eliminar registros. Atiende las solicitudes de baja que lleguen al correo de contacto y define un plazo de conservación.
-5. La confirmación aparece en pantalla. Para enviar fechas y enlaces hay que organizar el envío manual o conectar un servicio de correo. No hay verificación de titularidad ni envío automático. No uses la lista para otros fines.
+1. La persona se inscribe en la portada. `server.mjs` revisa el correo y el consentimiento, limita a 10 intentos por IP en 15 minutos y llama a la función `webinars` de Supabase con la sesión de la sala.
+2. La función guarda el correo en la tabla `inscripciones` y envía la confirmación por Resend, a lo más una al día por correo.
+3. En la sala, pestaña Webinars, están la lista, su descarga en CSV y la fecha con el enlace. Al guardar la fecha se avisa a todos. Quien se inscribe después recibe el aviso dentro de una hora.
+4. El recordatorio sale solo desde las 9:00 del día anterior. `server.mjs` pregunta cada hora si queda algo por enviar.
+5. Cada correo trae su enlace de baja, que borra la inscripción completa.
 
-Para consultar la lista desde una sesión privada en el servidor con SQLite instalado, usa `sqlite3 -readonly "$WEBINARS_DIR/webinars.sqlite" 'SELECT email, idioma, registrado_utc FROM inscripciones ORDER BY registrado_utc;'`. No guardes exportaciones en el repositorio.
+El plan gratuito de Resend permite 100 correos al día. Si se acaba el cupo, el resto sale cuando se renueva, a medianoche UTC. Con más de 200 inscritos conviene pasar al plan pagado antes del recordatorio.
+
+Los textos de los correos están en `sala/supabase/functions/_shared/webinars.mjs`. Para el siguiente encuentro cambia ahí `ENCUENTRO`, despliega la función y actualiza las dos portadas.
+
+La autorización cubre solo información de estos webinars: no uses la lista para otra cosa ni guardes descargas en el repositorio. Cuando termine el ciclo, bórrala en Supabase con `delete from public.inscripciones;`.
+
+La configuración inicial está en `sala/SETUP.md`, sección 9.
 
 ## Edición del sitio
 
