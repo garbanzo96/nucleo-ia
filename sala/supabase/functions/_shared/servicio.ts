@@ -20,7 +20,7 @@ export async function cargarFuente(url: string) {
   return arxivFuente(new TextDecoder().decode(await leerLimitado(response.body,524288)),id);
 }
 
-// Para publicar no se exige que el sitio deje leerse (muchos medios bloquean robots): se cita el enlace y validarPost lo avisa.
+// Para publicar no se exige que el sitio deje leerse (muchos medios bloquean robots): se cita el enlace y avisosNota lo dice.
 export async function fuenteParaPublicar(url: string) {
   try{return await cargarFuente(url)}
   catch{const host=new URL(url).hostname.replace(/^www\./,'');return {titulo:'Nota original',resumen:'',autores:[],fecha:'',doi:null,url,origen:host,tipo:'prensa'}}
@@ -50,7 +50,7 @@ export async function contexto(db: any, formato: string, gancho: string, rotar =
   const voz=await db.from('posts').select('formato,tipo_gancho,descripcion,laminas,diff').in('estado',['aprobado','publicado']).order('aprobado_en',{ascending:false,nullsFirst:false}).limit(10);
   if(voz.error)throw new Error('No se pudo revisar el historial editorial');
   const ejemplos=ejemplosVoz(voz.data);
-  const promptsResult=await db.from('prompts').select('agente,contenido').in('agente',['redactar','verificar','voz','ganchos']).eq('activa',true);
+  const promptsResult=await db.from('prompts').select('agente,contenido').in('agente',['redactar','verificar','voz','ganchos','nota']).eq('activa',true);
   if(promptsResult.error)throw new Error('No se pudieron leer los prompts');
   const prompts=Object.fromEntries(promptsResult.data.map((p:{agente:string,contenido:string})=>[p.agente,p.contenido])) as Record<string,string>;
   if(!prompts.redactar||!prompts.verificar||!prompts.voz)throw new Error('Faltan prompts activos');

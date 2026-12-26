@@ -29,17 +29,16 @@ Deno.serve(async req=>{
   id=b.id;db=adminClient();const post=await datosPost(db,id);
   if(!Number.isSafeInteger(b.revision)||post.estado!=='aprobado'||post.revision!==b.revision||post.aprobacion?.revision!==post.revision)throw Error('Revisión no aprobada');
   const take=await db.rpc('tomar_publicacion',{p_id:id,p_revision:b.revision});if(take.error||take.data!==true)throw Error('Cambió el borrador o hay otra publicación en curso. Si en la lista hay una que dice «publicando», ábrela y aprieta Comprobar en el sitio');locked=true;
-  // Se publica lo aprobado, con la fuente tal como se leyó en ese momento: no se vuelve a consultar el sitio.
-  const fuente=post.aprobacion.fuente_datos;if(!fuente||post.aprobacion.contenido_sha256!==await huellaPost(post))throw Error('Cambió el contenido. Aprieta Publicar otra vez');
+  if(post.aprobacion.contenido_sha256!==await huellaPost(post))throw Error('Cambió el contenido. Aprieta Publicar otra vez');
   const manifest=post.imagenes_aprobadas;
-  if(!Array.isArray(manifest)||manifest.length!==post.laminas.length||JSON.stringify(manifest)!==JSON.stringify(post.aprobacion.imagenes))throw Error('Las imágenes no coinciden con la aprobación');
+  if(!Array.isArray(manifest)||manifest.length!==(post.nota?.foto?1:0)||JSON.stringify(manifest)!==JSON.stringify(post.aprobacion.imagenes))throw Error('Las imágenes no coinciden con la aprobación');
   const images=[];
   for(let i=0;i<manifest.length;i++){
     const m=manifest[i];if(typeof m?.path!=='string'||!m.path.startsWith(`aprobaciones/${id}/`)||!/^[0-9a-f]{64}$/.test(m.sha256))throw Error('Imagen aprobada inválida');
     const {data,error}=await db.storage.from('imagenes-privadas').download(m.path);if(error||!data)throw Error('No se pudo cargar la imagen aprobada');
     const bytes=new Uint8Array(await data.arrayBuffer());leerJpegCompleto(base64(bytes),jpeg.decode);if(await sha256(bytes)!==m.sha256)throw Error('Una imagen cambió desde la aprobación');images.push(bytes);
   }
-  const result=await crearNota(post,fuente,images,()=>{refIntentada=true});
+  const result=await crearNota(post,images[0]??null,()=>{refIntentada=true});
   const release=await db.rpc('soltar_publicacion',{p_id:id,p_publicado:true,p_url:result.url});if(release.error||release.data!==true)throw Error('La nota se publicó, pero falta reconciliar el estado');locked=false;
   return reply({estado:'publicado',url:result.url,commit:result.sha});
  }catch(err){

@@ -46,7 +46,8 @@ La configuración inicial está en `sala/SETUP.md`, sección 9.
 - Si cambias esos archivos, sube su número de versión (`?v=8`) en `index.html`, `en/index.html`, `sala/index.html`, `server.mjs` y `VERSION` de `sala/supabase/functions/_shared/publicacion.mjs`. Una prueba avisa si no coinciden.
 - El sitio se sirve desde Railway. [DESPLIEGUE.md](DESPLIEGUE.md) explica cómo publicar, verificar y revertir.
 - GitHub Pages mantiene una copia en `garbanzo96.github.io/nucleo-ia/`, publicada desde la raíz de `main`.
-- La sala de redacción administra `notas/` por separado. El diseño del índice y de cada nota está en `paginaNota` e `indiceNotas` (`publicacion.mjs`): un cambio hecho solo en `notas/index.html` se pierde con la siguiente publicación. Para que rija al publicar hay que desplegar la función `publicar_web`.
+- La sala de redacción administra `notas/` por separado. El diseño del índice y de cada nota está en `paginaNota` e `indiceNotas` (`publicacion.mjs`): un cambio hecho solo en `notas/index.html` se pierde con la siguiente publicación. Para que rija al publicar hay que desplegar las funciones `aprobar_post` y `publicar_web`.
+- Una nota lleva título, bajada, fecha y revisión, texto, fuentes enlazadas y, si corresponde, foto y corrección. El carrusel es solo para Instagram. El formato y sus límites están en `sala/supabase/functions/_shared/nota.mjs`.
 - La portada muestra las tres notas más recientes de `notas/index.json` y oculta esa sección mientras no haya ninguna.
 
 ## Créditos

@@ -1,5 +1,6 @@
 import { cargarFuente, contexto, exigirTexto, instrucciones, politica } from './servicio.ts';
 import { problemasBorrador, tiposGancho, TIPOS_LAMINA, evidenciaDe } from './editorial.mjs';
+import { problemasNota, fuenteDeNota } from './nota.mjs';
 
 // Arnés de redacción: borrador (con la voz del Núcleo) → hasta dos correcciones con los problemas concretos
 // que encontró el código → verificación contra la fuente, que avisa pero no bloquea. Lo usan `redactar`
@@ -40,9 +41,11 @@ export async function preparar(db: any, body: any) {
   const { f, g } = await rotacionLibre(db, corto(body.formato, 80), corto(body.tipo_gancho, 80));
   const ctx = await contexto(db, f, g);
   const { fuente, url } = await primeraLegible([body.fuente_primaria, ...(Array.isArray(body.alternativas) ? body.alternativas : [])]);
-  const t = body.tema && typeof body.tema === 'object' ? body.tema : {};
-  const tema = { resumen: corto(t.resumen, 1500), angulo: corto(t.angulo, 500), gancho: corto(t.gancho, 300) };
-  return { ctx, fuente, url, formato: f, gancho: g, tema };
+  return { ctx, fuente, url, formato: f, gancho: g, tema: temaDe(body.tema) };
+}
+function temaDe(tema: any) {
+  const t = tema && typeof tema === 'object' ? tema : {};
+  return { resumen: corto(t.resumen, 1500), angulo: corto(t.angulo, 500), gancho: corto(t.gancho, 300) };
 }
 type Prep = Awaited<ReturnType<typeof preparar>>;
 
@@ -157,6 +160,44 @@ export async function redactarCompleto(p: Prep, correr: Correr, verificador: Cor
   if (lista.length) final.alertas.push(...lista.slice(0, 6).map(x => 'Por corregir antes de publicar: ' + x));
   if (final.alertas.length) final.advertencia = `Borrador listo. Quedan ${final.alertas.length} punto(s) por revisar.`;
   return final;
+}
+
+// Nota de la web: borrador → hasta dos correcciones → verificación, con el mismo plazo que el carrusel.
+export async function prepararNota(db: any, body: any) {
+  if (typeof body.fuente_primaria !== 'string' || body.fuente_primaria.length > 500) throw new Error('Falta la fuente');
+  const ctx = await contexto(db, corto(body.formato, 80), corto(body.tipo_gancho, 80), false);
+  if (!ctx.prompts.nota) throw new Error('Falta el prompt de la nota: aplica la migración 202612260002_nota.sql');
+  const { fuente, url } = await primeraLegible([body.fuente_primaria, ...(Array.isArray(body.alternativas) ? body.alternativas : [])]);
+  return { ctx, fuente, url, tema: temaDe(body.tema) };
+}
+const ESQUEMA_NOTA = { titulo: '', bajada: '', cuerpo: '' };
+export async function redactarNota(p: Awaited<ReturnType<typeof prepararNota>>, correr: Correr, verificador: Correr = correr, hasta = Date.now() + PLAZO, ahora = Date.now) {
+  const queda = () => hasta - ahora(), sistema = instrucciones(p.ctx.prompts.nota + '\n\n' + politica);
+  const datos = { fuente: p.fuente, tema_sugerido_por_el_radar: p.tema, lista_negra: p.ctx.config.lista_negra, esquema: ESQUEMA_NOTA };
+  const pedir = async (paso: Paso) => {
+    const r = await correr(paso, Math.min(65_000, queda() * 0.6), Math.min(40_000, queda() * 0.35)), o = r?.nota ?? r;
+    const nota = { titulo: corto(o?.titulo, 300), bajada: corto(o?.bajada, 600), cuerpo: corto(o?.cuerpo, 12_000) };
+    if (!nota.titulo || !nota.cuerpo) throw new Error('El modelo no entregó la nota. Intenta de nuevo.');
+    return nota;
+  };
+  const revisar = (n: typeof ESQUEMA_NOTA) => problemasNota(n, evidenciaDe(p.fuente), p.url, p.ctx.config.lista_negra);
+  let nota = await pedir({ sistema, datos }), lista = revisar(nota);
+  for (let i = 0; i < MAX_CORRECCIONES && lista.length && queda() > 40_000; i++) {
+    const c = await pedir({ sistema: sistema + '\n\nAhora corriges tu propia nota. Arregla cada problema de la lista sin introducir otros y devuelve la nota completa con el mismo esquema.', datos: { ...datos, problemas: lista, nota } }).catch(() => null);
+    if (!c) break;
+    const restantes = revisar(c);
+    if (restantes.length > lista.length) break;
+    nota = c; lista = restantes;
+  }
+  const informe = queda() < 12_000 ? null : await verificador({
+    sistema: instrucciones('Eres el verificador de Núcleo IA. Comparas la nota con la fuente, que es la única evidencia válida. No reescribes: señalas. Cada afirmación, cifra, nombre, fecha, cita y atribución debe estar en la fuente. Un ejemplo o una lectura propia está bien si la nota lo presenta como tal. Responde {"sin_respaldo":[{"frase":"...","explicacion":"..."}]}, con la lista vacía si todo está respaldado.'),
+    datos: { fuente: p.fuente, nota },
+  }, Math.min(45_000, queda() * 0.6), Math.min(25_000, queda() * 0.35)).catch(() => null);
+  const alertas = lista.map(x => 'Por corregir: ' + x);
+  if (!Array.isArray(informe?.sin_respaldo)) alertas.push('No se alcanzó a verificar contra la fuente: revisa cada dato antes de publicar');
+  else alertas.push(...informe.sin_respaldo.slice(0, 8).map((x: any) => `«${corto(x?.frase, 160)}»: ${corto(x?.explicacion, 300) || 'revisar contra la fuente'}`));
+  return { nota: { ...nota, fuentes: [{ ...fuenteDeNota(p.fuente), url: p.url }] }, fuente_primaria: p.url, alertas,
+    advertencia: alertas.length ? `Nota lista. Quedan ${alertas.length} punto(s) por revisar.` : 'La verificación no encontró problemas, pero una persona debe leer la fuente antes de publicar.' };
 }
 
 export { mensajeVisible } from './errores.ts';

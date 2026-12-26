@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { redactarCompleto, normalizar, mensajeVisible } from '../_shared/redaccion.ts';
+import { redactarCompleto, redactarNota, normalizar, mensajeVisible } from '../_shared/redaccion.ts';
 import { tiposGancho } from '../_shared/editorial.mjs';
 
 const p: any = { ctx: { prompts: { redactar: 'r', voz: 'v', verificar: 'x', ganchos: 'g' }, anteriores: [], ejemplos: [], config: { lista_negra: [] } }, formato: 'noticia explicada', gancho: tiposGancho[0], tema: {}, url: 'https://x.cl/a',
@@ -39,6 +39,22 @@ Deno.test('respuesta sin láminas: reintenta una vez y si no, error claro', asyn
 Deno.test('normalizar completa campos que faltan y descarta basura', () => {
   const r = normalizar({ borrador: { laminas: [{ titulo: 'Hola', cuerpo: 5 }, null, { cuerpo: 'x', tipo: 'raro' }] } });
   assert.deepEqual(r.laminas, [{ tipo: 'gancho', titulo: 'Hola', cuerpo: '5', fuente: '', alt: 'Hola. 5' }, { tipo: 'contexto', titulo: '', cuerpo: 'x', fuente: '', alt: 'x' }]);
+});
+const pn: any = { ...p, ctx: { ...p.ctx, prompts: { nota: 'n' } } };
+const notaBuena = () => ({ titulo: 'El Senado revisa una ley', bajada: 'La discusión sigue abierta.', cuerpo: 'El Senado revisa una ley.' });
+const esRevision = (paso: any) => paso.datos.nota && !paso.datos.esquema;
+Deno.test('la nota se corrige antes de entregarse y su fuente sale de la página', async () => {
+  let n = 0;
+  const r = await redactarNota(pn, async paso => esRevision(paso) ? { sin_respaldo: [] } : n++ ? notaBuena() : { ...notaBuena(), cuerpo: 'Afecta a 300 personas.' });
+  assert.equal(n, 2); assert.deepEqual(r.alertas, []); assert.equal(r.nota.cuerpo, 'El Senado revisa una ley.');
+  assert.deepEqual(r.nota.fuentes.map((f: any) => f.url), ['https://x.cl/a']); assert.equal(r.nota.fuentes[0].titulo, 'Senado discute ley');
+});
+Deno.test('lo que no se corrige ni se respalda llega como alerta, sin perder la nota', async () => {
+  const r = await redactarNota(pn, async paso => esRevision(paso) ? { sin_respaldo: [{ frase: 'Afecta a 300', explicacion: 'La fuente no da cifras.' }] } : { ...notaBuena(), cuerpo: 'Afecta a 300 personas.' });
+  assert.equal(r.nota.cuerpo, 'Afecta a 300 personas.'); assert.match(r.alertas.join(' · '), /Por corregir: Texto: .*300.*«Afecta a 300»: La fuente no da cifras/);
+  let i = 0; const corte = await redactarNota(pn, async () => { if (i++) throw Error('límite'); return notaBuena(); });
+  assert.match(corte.alertas.join(), /No se alcanzó a verificar/);
+  await assert.rejects(() => redactarNota(pn, async () => ({})), /no entregó la nota/);
 });
 Deno.test('solo se muestran los errores propios de la sala', () => {
   assert.equal(mensajeVisible(new Error('La fuente no respondió'), 'otro'), 'La fuente no respondió');

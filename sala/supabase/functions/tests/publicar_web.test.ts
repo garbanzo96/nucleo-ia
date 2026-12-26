@@ -1,9 +1,8 @@
 // Ejecuta publicar_web entera, con Supabase y GitHub simulados: lo que importa es cuándo suelta el bloqueo.
 import assert from 'node:assert/strict';
-import { arxivFuente } from '../_shared/editorial.mjs';
 import { huellaPost, sha256 } from '../_shared/publicacion.mjs';
 
-// JPEG baseline válido de 1080×1350 (escala de grises, 1 componente, bloques DCT en cero):
+// JPEG baseline válido de 1500×1000 (escala de grises, 1 componente, bloques DCT en cero):
 // cumple ISO/IEC 10918-1 y pasa leerJpegCompleto(..., jpeg.decode) con tolerantDecoding:false sin codificar 5,8 MB RGBA en JS puro.
 function jpegGrisValido(w: number, h: number) {
   const bytes: number[] = [
@@ -24,11 +23,10 @@ function jpegGrisValido(w: number, h: number) {
 }
 
 const id = '11111111-1111-4111-8111-111111111111', arxiv = 'https://arxiv.org/abs/2401.12345', sha = (c: string) => c.repeat(40);
-const xml = `<feed><entry><id>http://arxiv.org/abs/2401.12345v1</id><published>2024-01-01T00:00:00Z</published><title>Estudio</title><summary>${'Un resumen suficientemente largo. '.repeat(3)}</summary><author><name>Autora</name></author></entry></feed>`;
-const foto = jpegGrisValido(1080, 1350);
-const imagenes = Array(2).fill({ path: `aprobaciones/${id}/n/01.jpg`, sha256: await sha256(foto) });
-const base: any = { id, revision: 2, formato: 'historia', tipo_gancho: 'cifra concreta', laminas: Array(2).fill({ titulo: 'Título', cuerpo: 'Texto', fuente: 'arXiv', alt: 'Texto' }), descripcion: 'Texto', credito_imagen: '', checklist: { fuente_leida: true, cifras_verificadas: true, sin_marcadores: true }, fuente_primaria: arxiv, imagen_privada: null, encuadre: 50, oscurecimiento: 20, publicado_en: null, aprobado_por: 'Ana', imagenes_aprobadas: imagenes };
-base.aprobacion = { revision: 2, usuario: 'Ana', fuente: arxiv, fuente_datos: arxivFuente(xml, '2401.12345'), contenido_sha256: await huellaPost(base), imagenes };
+const foto = jpegGrisValido(1500, 1000);
+const imagenes = Array(1).fill({ path: `aprobaciones/${id}/n/01.jpg`, sha256: await sha256(foto) });
+const base: any = { id, revision: 2, formato: 'historia', tipo_gancho: 'cifra concreta', nota: { titulo: 'Título', bajada: 'Bajada', cuerpo: 'Texto', fuentes: [{ titulo: 'Estudio', detalle: '', url: arxiv }], foto: true, foto_alt: 'Una sala', revisor: 'Ana', correccion: '' }, laminas: [], descripcion: '', credito_imagen: 'Ana', checklist: { fuente_leida: true, cifras_verificadas: true, sin_marcadores: true }, fuente_primaria: arxiv, imagen_privada: null, encuadre: 50, oscurecimiento: 20, publicado_en: null, aprobado_por: 'Ana', imagenes_aprobadas: imagenes };
+base.aprobacion = { revision: 2, usuario: 'Ana', contenido_sha256: await huellaPost(base), imagenes };
 
 for (const [k, v] of Object.entries({ SUPABASE_URL: 'http://sala.test', SUPABASE_ANON_KEY: 'x', SUPABASE_SERVICE_ROLE_KEY: 'x', GITHUB_PUBLICAR_TOKEN: 'x', ENABLE_WEB_PUBLICATION: 'true' })) Deno.env.set(k, v);
 let funcion!: (r: Request) => Promise<Response>;

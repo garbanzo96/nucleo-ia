@@ -6,16 +6,33 @@
 <section id="radar" class="page"><div class="heading"><div><h1>Radar</h1><p>Aprieta Investigar para traer temas nuevos. «Historias» junta las notas del mismo hecho y pone primero las más relevantes.</p></div><div class="actions"><select id="radar-tipo" aria-label="Tipo de investigación"><option value="noticias">Noticias</option><option value="ambos">Noticias y académico (más lento)</option><option value="academico">Académico</option></select><button id="lanzar" class="primary">Investigar</button></div></div><div class="radar-barra"><div class="vistas" role="group" aria-label="Vista del radar"><button type="button" data-vista="notas" id="ver-notas">Todas las notas</button><button type="button" data-vista="historias" id="ver-historias">Historias</button></div><input id="radar-buscar" type="search" placeholder="Buscar en el radar…" aria-label="Buscar en el radar"><select id="radar-categoria" aria-label="Tema"></select></div><div class="split"><div><h2>Lo que circula</h2><p id="radar-recorte" class="hint" hidden></p><div id="candidatos" class="list"><p class="empty">Cargando temas…</p></div></div><aside><h2>Actividad</h2><div id="trabajos" class="list"><p class="empty">Cargando actividad…</p></div></aside></div></section>
 <section id="biblioteca" class="page" hidden><div class="heading"><div><h1>Biblioteca</h1><p>Temas guardados y fichas académicas.</p></div></div><div class="actions search"><label class="sr-only" for="buscar-texto">Buscar en la biblioteca</label><input id="buscar-texto" type="search" placeholder="Buscar por título o contenido"><button id="buscar-semantica">Buscar por significado</button></div><div id="resultados-biblioteca" class="list"><p class="empty">Cargando biblioteca…</p></div></section>
 <section id="editor" class="page" hidden>
-<div class="heading"><div><h1>Editor de carrusel</h1></div><div class="actions"><span id="estado-post" role="status">Sin guardar</span><button id="nuevo-post">Nuevo</button><button id="guardar-post">Guardar</button><a href="#paso-publicar" class="boton-ir">Publicar ↓</a></div></div>
+<div class="heading"><div><h1>Editor</h1></div><div class="actions"><span id="estado-post" role="status">Sin guardar</span><button id="nuevo-post">Nuevo</button><button id="guardar-post">Guardar</button><a href="#paso-publicar" class="boton-ir">Publicar ↓</a></div></div>
 <div class="draft-picker"><label>Borradores guardados<select id="post-lista"><option value="">Selecciona un borrador</option></select></label><button id="abrir-post">Abrir borrador</button></div>
 <section class="bloque" aria-labelledby="paso-fuente"><h2 id="paso-fuente">1. Fuente</h2>
 <div class="campos lectura">
 <label>Enlace de la fuente<input id="fuente-primaria" type="url" placeholder="https://…"></label>
 <p class="hint">Sirve cualquier página pública: paper, organismo o noticia. Si es una noticia y menciona un estudio o una ley, mejor pega ese enlace original. Un PDF requiere lectura humana. La revisión automática puede equivocarse.</p>
 <div class="pareja"><label>Formato<select id="formato"></select></label><label>Tipo de gancho<select id="gancho"><option>hallazgo contraintuitivo</option><option>pregunta filosófica directa</option><option>cifra concreta</option><option>tensión entre dos hechos</option><option>escena o historia</option><option>cita textual de un investigador</option><option>qué cambió con una norma</option><option>mito contra evidencia</option><option>dilema con un caso</option></select></label></div>
-<button id="redactar">Generar borrador</button>
+<div class="actions"><button id="redactar-nota">Generar nota</button><button id="redactar">Generar carrusel</button></div>
 </div></section>
-<section class="bloque" aria-labelledby="paso-laminas"><h2 id="paso-laminas">2. Láminas</h2>
+<section class="bloque" aria-labelledby="paso-nota"><h2 id="paso-nota">2. Nota para la web</h2>
+<div class="campos lectura">
+<label>Título<input id="nota-titulo" maxlength="300"></label>
+<label>Bajada<textarea id="nota-bajada" rows="3" maxlength="600"></textarea></label>
+<label>Texto<textarea id="nota-cuerpo" rows="18" maxlength="12000"></textarea></label>
+<p class="hint">Deja una línea en blanco entre párrafos. Para un subtítulo, empieza la línea con ##.</p>
+<p id="nota-medidas" class="hint"></p>
+<h3>Fuentes</h3>
+<p class="hint">Salen enlazadas al final de la nota, en este orden. La primaria va primero.</p>
+<div id="nota-fuentes" class="nota-fuentes"></div>
+<div class="actions"><button type="button" id="nota-agregar-fuente">Agregar fuente</button></div>
+<h3>Foto y revisión</h3>
+<label class="check"><input id="nota-foto" type="checkbox"> Usar la foto de la lámina 1 (se recorta a lo ancho)</label>
+<label id="nota-foto-caja">Descripción de la foto para lectores de pantalla<input id="nota-foto_alt" maxlength="500"></label>
+<label>Quién revisó la nota<input id="nota-revisor" maxlength="100" placeholder="Nombre y apellido"></label>
+<label id="nota-correccion-caja">Corrección: fecha y qué cambió<textarea id="nota-correccion" rows="2" maxlength="1000" placeholder="3 de enero de 2027: se corrigió el plazo de respuesta."></textarea></label>
+</div></section>
+<section class="bloque" aria-labelledby="paso-laminas"><h2 id="paso-laminas">3. Láminas para Instagram</h2>
 <div class="editor-grid">
 <div class="vista-fija"><div class="toolbar"><strong id="contador">1 / 1</strong><button id="duplicar">Duplicar</button><button id="mover-izq" aria-label="Mover lámina a la izquierda">Mover ←</button><button id="mover-der" aria-label="Mover lámina a la derecha">Mover →</button><button id="eliminar">Quitar</button><button id="agregar">Agregar</button></div><div class="marco"><div id="preview-wrap" class="preview-wrap"><div id="preview" class="slide"><div class="slide-photo"></div><div class="slide-veil"></div><div class="slide-top"></div><div class="slide-bottom"></div><div class="slide-dots"></div><div class="slide-content"><div id="vista-rotulo" class="slide-label"></div><div><h2 id="vista-titulo"></h2><p id="vista-cuerpo"></p></div><footer><img src="../assets/logo.svg" alt=""><span id="vista-fuente" class="slide-source"></span><span id="vista-numero"></span></footer></div></div></div><button type="button" id="anterior" class="flecha" aria-label="Lámina anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="siguiente" class="flecha" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
 <div class="campos">
@@ -34,13 +51,13 @@
 <label>Oscurecimiento<input id="oscurecer" type="range" min="0" max="85" value="20"></label>
 <p class="hint">Las fotos se guardan de forma privada al guardar el borrador. El encuadre y el oscurecimiento cambian todas las láminas que usan la misma foto que la que estás viendo.</p>
 </div></div></section>
-<section class="bloque" aria-labelledby="paso-texto"><h2 id="paso-texto">3. Texto de la publicación</h2>
+<section class="bloque" aria-labelledby="paso-texto"><h2 id="paso-texto">4. Texto para Instagram</h2>
 <div class="lectura"><label>Descripción<textarea id="descripcion" rows="6"></textarea></label></div></section>
-<section class="bloque" aria-labelledby="paso-publicar"><h2 id="paso-publicar">4. Publicar</h2>
+<section class="bloque" aria-labelledby="paso-publicar"><h2 id="paso-publicar">5. Publicar</h2>
 <div class="publicar-caja"><p id="faltantes" role="status"></p>
 <div class="actions"><button id="publicar-web" class="primary">Publicar en la web</button><button id="ver-nota">Ver cómo quedará</button><button id="comprobar-web" hidden>Comprobar en el sitio</button></div>
 <p id="estado-web" role="status"></p>
-<p class="hint">Guarda el borrador, arma las láminas y sube la nota a nucleo-ia.cl. Antes de publicar te avisa si algo no calza con la fuente.</p>
+<p class="hint">Guarda el borrador y sube la nota a nucleo-ia.cl, sin el carrusel. Antes de publicar te avisa si algo no calza con la fuente.</p>
 <h3>Para Instagram</h3><div class="actions"><button id="descargar">Descargar láminas (ZIP)</button><button id="copiar">Copiar descripción</button></div></div>
 <iframe id="vista-nota" class="vista-nota" title="Vista previa de la nota web" sandbox="allow-same-origin" hidden></iframe></section>
 </section>

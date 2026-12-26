@@ -1,4 +1,5 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire,registerHooks} from 'node:module';import * as editorial from '../_shared/editorial.mjs';import * as publicacion from '../_shared/publicacion.mjs';import * as fondo from '../_shared/fondo.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import module,{createRequire} from 'node:module';import * as editorial from '../_shared/editorial.mjs';import * as publicacion from '../_shared/publicacion.mjs';import * as fondo from '../_shared/fondo.mjs';import * as nota from '../_shared/nota.mjs';
+const {registerHooks}=module; // Falta en Node anterior a 22.15; ahí se usa la otra rama.
 let postsExports;
 if(typeof registerHooks==='function'){
  const hooks=registerHooks({
@@ -12,7 +13,7 @@ if(typeof registerHooks==='function'){
  const require=createRequire(import.meta.url),ts=require('typescript');
  const source=fs.readFileSync(new URL('../_shared/posts.ts',import.meta.url),'utf8');
  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const m={exports:{}};new Function('require','exports','module',compiled)(name=>name==='npm:@supabase/supabase-js@2.49.8'?{createClient(){}}:name==='./editorial.mjs'?editorial:name==='./publicacion.mjs'?publicacion:name==='./fondo.mjs'?fondo:require(name),m.exports,m);
+ const m={exports:{}};new Function('require','exports','module',compiled)(name=>name==='npm:@supabase/supabase-js@2.49.8'?{createClient(){}}:name==='./editorial.mjs'?editorial:name==='./publicacion.mjs'?publicacion:name==='./fondo.mjs'?fondo:name==='./nota.mjs'?nota:require(name),m.exports,m);
  postsExports=m.exports;
 }
 const m={exports:postsExports};
@@ -24,8 +25,8 @@ test('guardar un borrador no exige fuente ni cifras respaldadas; publicar avisa'
  const libre={...base,fuente_primaria:'',laminas:[{titulo:'',cuerpo:'Afecta a 300 personas [revisar]',fuente:'Senado, 2026',alt:''}],sugerencia_imagen:{mostrar:'una sala'}};
  const s=m.exports.postEntrada(libre);assert.equal(s.fuente_primaria,null);assert.equal(s.laminas[0].cuerpo,'Afecta a 300 personas [revisar]');assert.equal(s.sugerencia_imagen.busqueda,'');
  const p={...base,laminas:Array.from({length:6},()=>({...base.laminas[0]}))},f={...fuente,fecha:'2026-01-01'};
- assert.deepEqual(publicacion.validarPost({...p,laminas:p.laminas.map(l=>({...l,fuente:'arXiv, 2026'}))},f,[]),[]);
- assert.match(publicacion.validarPost({...p,laminas:p.laminas.map((l,i)=>i===2?{...l,cuerpo:'Fueron 300'}:l)},f,[]).join(),/Lámina 3: .*300/);
+ assert.deepEqual(publicacion.avisosCarrusel({...p,laminas:p.laminas.map(l=>({...l,fuente:'arXiv, 2026'}))},f,[]),[]);
+ assert.match(publicacion.avisosCarrusel({...p,laminas:p.laminas.map((l,i)=>i===2?{...l,cuerpo:'Fueron 300'}:l)},f,[]).join(),/lámina 3: .*300/);
 });
 test('guardar rechaza con un mensaje claro lo que no tiene forma de borrador',()=>{
  for(const [cambio,msg] of [[{laminas:[]},/entre 1 y 10/],[{formato:''},/formato/],[{fuente_primaria:'javascript:alert(1)'},/https/],[{laminas:[{titulo:1}]},/incompleta/]])assert.throws(()=>m.exports.postEntrada({...base,...cambio}),msg);

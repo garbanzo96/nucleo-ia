@@ -249,6 +249,9 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .slide[data-foto=interior] .slide-bottom{background:linear-gradient(to bottom,transparent,rgba(0,0,0,.76) 300px,rgba(0,0,0,.95))}
 .slide[data-foto][data-tipo=implicancias] .slide-content>div:nth-child(2),.slide[data-foto][data-tipo=limites] .slide-content>div:nth-child(2){background:rgba(11,23,37,.72)}
 #form-webinar {display: grid; gap: 18px}
+.nota-fuentes {display: grid; gap: 24px}
+.nota-fuentes > div {display: grid; gap: 14px; padding-bottom: 24px; border-bottom: 1px solid var(--borde)}
+.nota-fuentes button {justify-self: start}
 .piezas {display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 40px 32px; margin-top: 24px}
 .pieza {display: grid; align-content: start; gap: 14px}
 .pieza-marco {position: relative; width: 270px; height: 337.5px; overflow: hidden; border-radius: 6px}

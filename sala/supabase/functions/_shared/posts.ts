@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
 import { TIPOS_LAMINA, tiposGancho } from './editorial.mjs';
 import { fondoLamina, validarFondo } from './fondo.mjs';
+import { limpiarNota } from './nota.mjs';
 export function adminClient(){
   const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if(!url||!key)throw Error('Falta configurar el servidor');
@@ -13,7 +14,7 @@ export async function leerBody(req:Request,max=12_000_000){
   const all=new Uint8Array(n);let i=0;for(const p of parts){all.set(p,i);i+=p.length}return JSON.parse(new TextDecoder().decode(all));
 }
 // Guardar nunca bloquea por reglas editoriales ni por la fuente: es un borrador. Aquí solo se valida la forma;
-// cifras, enlaces, lista negra y largo se avisan al publicar (validarPost).
+// cifras, enlaces, lista negra y largo se avisan al publicar (avisosNota).
 export function postEntrada(raw:any){
   const texto=(x:any,n:number)=>typeof x==='string'&&x.length<=n;
   if(!raw||typeof raw!=='object'||!texto(raw.formato,80)||!raw.formato||!tiposGancho.includes(raw.tipo_gancho))throw Error('Elige el formato y el tipo de gancho antes de guardar');
@@ -27,7 +28,7 @@ export function postEntrada(raw:any){
   const idea=raw.sugerencia_imagen,claves=['mostrar','busqueda','prompt_ia'];
   const sugerencia_imagen=idea&&typeof idea==='object'&&claves.every(k=>texto(idea[k]??'',1500))?Object.fromEntries(claves.map(k=>[k,idea[k]??''])):null;
   const checks=raw.checklist||{};
-  return {ganchos,sugerencia_imagen,...validarFondo(raw),formato:raw.formato,tipo_gancho:raw.tipo_gancho,laminas:raw.laminas.map((l:any)=>({...(TIPOS_LAMINA.includes(l.tipo)?{tipo:l.tipo}:{}),titulo:l.titulo,cuerpo:l.cuerpo,fuente:l.fuente,alt:l.alt,...fondoLamina(l)})),descripcion:raw.descripcion,credito_imagen:raw.credito_imagen??'',checklist:Object.fromEntries(['fuente_leida','cifras_verificadas','permiso_imagen','credito_imagen','sin_marcadores'].map(k=>[k,checks[k]===true])),fuente_primaria:fuente||null};
+  return {nota:limpiarNota(raw.nota),ganchos,sugerencia_imagen,...validarFondo(raw),formato:raw.formato,tipo_gancho:raw.tipo_gancho,laminas:raw.laminas.map((l:any)=>({...(TIPOS_LAMINA.includes(l.tipo)?{tipo:l.tipo}:{}),titulo:l.titulo,cuerpo:l.cuerpo,fuente:l.fuente,alt:l.alt,...fondoLamina(l)})),descripcion:raw.descripcion,credito_imagen:raw.credito_imagen??'',checklist:Object.fromEntries(['fuente_leida','cifras_verificadas','permiso_imagen','credito_imagen','sin_marcadores'].map(k=>[k,checks[k]===true])),fuente_primaria:fuente||null};
 }
 export async function datosPost(db:any,id:string){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id||''))throw Error('Post inválido');

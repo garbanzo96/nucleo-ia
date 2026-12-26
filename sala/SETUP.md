@@ -61,7 +61,7 @@ GitHub no necesita secretos en Actions: el radar corre en GitHub Actions y se id
 
 En este orden, desde `sala/`:
 
-1. Aplica las migraciones y despliega las funciones. La migración va primero: `publicar_web` lee una columna que ella crea.
+1. Aplica las migraciones y despliega las funciones. Las migraciones van primero: las funciones leen columnas que ellas crean, y `redactar` usa el prompt de la nota (`202612260002_nota.sql`). Publica la web enseguida: hasta entonces la sala antigua no envía la nota y no podrá publicar.
 
    ```sh
    npx -y supabase@2.40.7 db push
@@ -80,10 +80,10 @@ En este orden, desde `sala/`:
 ## 6. Uso
 
 1. Radar → Investigar. En 5 a 15 minutos aparecen los temas, ordenados, con ángulo y gancho propuestos. También corre solo todos los días.
-2. Hacer borrador en el tema elegido: la sala redacta, ajusta la voz y verifica contra la fuente.
-3. Editor: revisar el texto contra la fuente y subir una imagen con su crédito (opcional).
-4. Publicar en la web. Un solo botón guarda, compara con la fuente, muestra los avisos, arma las láminas y publica; debajo dice cuándo la nota queda visible en nucleo-ia.cl. Descargar láminas entrega los JPEG para subirlos a Instagram a mano.
-5. Para corregir una nota publicada, ábrela en el Editor, guarda los cambios, apruébala y publica la corrección.
+2. Hacer borrador en el tema elegido: la sala redacta el carrusel, ajusta la voz y verifica contra la fuente. Generar nota escribe la nota de la web a partir de la misma fuente; se pueden usar por separado.
+3. Editor: revisar la nota contra la fuente, completar las fuentes y poner quién la revisó. La foto es opcional: se toma de la lámina 1 y necesita crédito y descripción.
+4. Publicar en la web. Un solo botón guarda, compara con la fuente, muestra los avisos y publica la nota, sin el carrusel; debajo dice cuándo la nota queda visible en nucleo-ia.cl. Descargar láminas entrega los JPEG para subirlos a Instagram a mano.
+5. Para corregir una nota publicada, ábrela en el Editor, haz el cambio, escribe en Corrección la fecha y qué cambió, y publica la corrección.
 
 Los prompts maestros se editan en Configuración → Prompts; cada cambio crea una versión nueva.
 

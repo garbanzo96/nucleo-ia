@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { crearNota, enLinea, revisionEnMain } from '../_shared/github.ts';
 
 const sha = (c: string) => c.repeat(40), id = '11111111-1111-4111-8111-111111111111';
-const lamina = { titulo: 'Título corregido', cuerpo: 'c', fuente: 'f', alt: 'a' };
-const fuente = { titulo: 'F', autores: ['A'], fecha: '2026-01-01', doi: null, url: 'https://arxiv.org/abs/2401.12345' };
-const post = (n: number, extra = {}) => ({ id, revision: 5, laminas: Array(n).fill(lamina), descripcion: 'd', credito_imagen: '', ...extra });
+const nota = { titulo: 'Título', bajada: 'Bajada', cuerpo: 'Texto', fuentes: [{ titulo: 'F', detalle: '', url: 'https://arxiv.org/abs/2401.12345' }], foto: false, foto_alt: '', revisor: 'Ana', correccion: '' };
+const post = (extra = {}) => ({ id, revision: 5, nota, laminas: [], descripcion: '', credito_imagen: '', ...extra });
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
 
 // GitHub simulado: guarda lo que se le envía y responde con lo mínimo que usa crearNota.
@@ -26,23 +25,30 @@ async function conGithub(index: unknown[], previos: string[], ref: Response, f: 
 }
 const ok = () => json({ object: { sha: sha('d') } });
 
-Deno.test('corregir reemplaza la nota y borra solo las láminas que sobran', async () => {
-  await conGithub([{ slug: id, titulo: 'Antes' }], ['index.html', 'nota.json', 'lamina-01.jpg', 'lamina-02.jpg', 'lamina-03.jpg'], ok(), async envios => {
-    const r = await crearNota(post(2, { publicado_en: '2026-12-01' }), fuente, [new Uint8Array(1), new Uint8Array(1)], () => {});
+Deno.test('corregir reemplaza la nota y borra la foto que ya no lleva', async () => {
+  await conGithub([{ slug: id, titulo: 'Antes' }], ['index.html', 'nota.json', 'foto.jpg'], ok(), async envios => {
+    const r = await crearNota(post({ publicado_en: '2026-12-01' }), null, () => {});
     assert.equal(r.url, `https://nucleo-ia.cl/notas/${id}/`);
-    assert.deepEqual(envios['/git/trees'].tree.filter((t: any) => t.sha === null).map((t: any) => t.path), [`notas/${id}/lamina-03.jpg`]);
+    assert.deepEqual(envios['/git/trees'].tree.filter((t: any) => t.sha === null).map((t: any) => t.path), [`notas/${id}/foto.jpg`]);
     assert.match(envios['/git/commits'].message, /^Corregir nota/);
+  });
+});
+Deno.test('la foto se publica junto a la nota y no se borra', async () => {
+  await conGithub([{ slug: id, titulo: 'Antes' }], ['index.html', 'nota.json', 'foto.jpg'], ok(), async envios => {
+    await crearNota(post({ publicado_en: '2026-12-01', nota: { ...nota, foto: true, foto_alt: 'a' } }), new Uint8Array(1), () => {});
+    const arbol = envios['/git/trees'].tree; assert.ok(arbol.every((t: any) => t.sha !== null));
+    assert.deepEqual(arbol.map((t: any) => t.path).sort(), ['notas/index.html', 'notas/index.json', `notas/${id}/foto.jpg`, `notas/${id}/index.html`, `notas/${id}/nota.json`].sort());
   });
 });
 Deno.test('una nota nueva no reemplaza otra con el mismo id ni llega a tocar main', async () => {
   await conGithub([{ slug: id, titulo: 'Antes' }], [], ok(), async envios => {
-    await assert.rejects(() => crearNota(post(1), fuente, [new Uint8Array(1)], () => {}), /Ya existe/);
+    await assert.rejects(() => crearNota(post(), null, () => {}), /Ya existe/);
     assert.deepEqual(envios, {});
   });
 });
 Deno.test('un rechazo de GitHub trae su código, para distinguirlo de una respuesta ambigua', async () => {
   await conGithub([], [], json({}, 422), async () => {
-    await assert.rejects(() => crearNota(post(1), fuente, [new Uint8Array(1)], () => {}), (e: any) => e.status === 422);
+    await assert.rejects(() => crearNota(post(), null, () => {}), (e: any) => e.status === 422);
   });
 });
 Deno.test('en línea solo si el sitio sirve la página y esa misma revisión', async () => {

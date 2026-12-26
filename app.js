@@ -111,13 +111,13 @@
   fetch(indice + 'index.json').then(r => r.ok ? r.json() : []).then(items => {
     for (const n of items.slice(0, 3)) {
       const li = document.createElement('li'), a = document.createElement('a');
-      const img = document.createElement('img'), h3 = document.createElement('h3');
+      const h3 = document.createElement('h3'), p = document.createElement('p'), time = document.createElement('time');
       a.href = indice + encodeURIComponent(n.slug) + '/';
-      img.src = a.href + 'lamina-01.jpg';
-      img.alt = '';
-      img.loading = 'lazy';
       h3.textContent = n.titulo;
-      a.append(img, h3);
+      p.textContent = n.resumen;
+      time.dateTime = n.fecha;
+      time.textContent = new Date(n.fecha).toLocaleDateString('es-CL', {dateStyle: 'long', timeZone: 'UTC'});
+      a.append(h3, p, time);
       li.append(a);
       notas.querySelector('ul').append(li);
     }

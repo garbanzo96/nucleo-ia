@@ -10,7 +10,8 @@ Deno.serve(async req=>{
   const b=await leerBody(req,1_000_000);
   const db=adminClient();let actual=null;
   if(b.id){if(!Number.isSafeInteger(b.revision)||b.revision<1)throw Error('Revisión inválida');actual=await datosPost(db,b.id);if(!['borrador','aprobado','publicado'].includes(actual.estado)||actual.revision!==b.revision)throw Error('Otra persona guardó una versión más nueva de este borrador, o se está publicando. Ábrelo de nuevo desde la lista')}
-  const entrada=postEntrada(actual?preservarFondo(preservarApoyos(b,actual),actual):b);
+  // Una versión antigua de la interfaz no envía la nota; omitirla no la borra.
+  const entrada=postEntrada(actual?{nota:actual.nota,...preservarFondo(preservarApoyos(b,actual),actual)}:b);
   if(!b.id){const original={laminas:entrada.laminas,descripcion:entrada.descripcion,ganchos:entrada.ganchos,sugerencia_imagen:entrada.sugerencia_imagen};
    const candidato=b.candidato_id;if(candidato!==undefined&&candidato!==null&&(typeof candidato!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(candidato)))throw Error('Candidato inválido');
    const {data,error}=await db.from('posts').insert({...entrada,candidato_id:candidato||null,borrador_original:original,diff:{},estado:'borrador'}).select('id,revision').single();if(error)throw error;return reply({id:data.id,revision:data.revision,estado:'borrador'})}
