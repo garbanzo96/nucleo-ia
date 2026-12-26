@@ -8,6 +8,12 @@ Los ejemplos son simulaciones. El método MAPA está en desarrollo.
 
 ## Desarrollo
 
+Para correr toda la suite local de pruebas y sintaxis en paralelo (Python, Node, PGlite y Deno, con dependencias cacheadas fuera del repositorio):
+
+```sh
+make          # o ./pruebas.sh
+```
+
 Para probar la web y las inscripciones desde la raíz del repositorio, usa Node 22.14 o superior de la rama 22. El servidor usa el módulo integrado `node:sqlite`. No requiere instalar paquetes.
 
 ```sh

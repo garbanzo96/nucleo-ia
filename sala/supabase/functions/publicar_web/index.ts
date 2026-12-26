@@ -1,6 +1,6 @@
 import jpeg from 'npm:jpeg-js@0.4.4';
 import {cors,miembro,reply} from '../_shared/auth.ts';
-import {mensajeVisible} from '../_shared/redaccion.ts';
+import {mensajeVisible} from '../_shared/errores.ts';
 import {adminClient,leerBody,datosPost} from '../_shared/posts.ts';
 import {leerJpegCompleto,sha256,huellaPost} from '../_shared/publicacion.mjs';
 import {crearNota,enLinea,revisionEnMain,urlNota} from '../_shared/github.ts';

@@ -1,4 +1,4 @@
-import {test,before,after} from 'node:test';
+import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -9,74 +9,103 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const raiz=fileURLToPath(new URL('../..',import.meta.url)),clave='clave-de-prueba';
+function esperarServidor(proc){
+ return new Promise((ok,mal)=>{
+  const limpiar=()=>{proc.stdout.off('data',onData);proc.off('exit',onExit);proc.off('error',onErr)};
+  const onData=()=>{limpiar();ok()};
+  const onExit=(code,sig)=>{limpiar();mal(new Error(`server.mjs salió antes de arrancar (code=${code}, sig=${sig})`))};
+  const onErr=(err)=>{limpiar();mal(err)};
+  proc.stdout.once('data',onData);proc.once('exit',onExit);proc.once('error',onErr);
+ });
+}
 let puerto,proceso;
-before(async()=>{
+const servidorListo=(async()=>{
  const libre=net.createServer().listen(0,'127.0.0.1');await once(libre,'listening');puerto=libre.address().port;libre.close();await once(libre,'close');
  proceso=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(puerto),ROOT_DIR:raiz,SALA_PASSWORD:clave},stdio:['ignore','pipe','inherit']});
- await once(proceso.stdout,'data');
-});
-after(()=>proceso.kill());
+ await esperarServidor(proceso);
+})();
+after(async()=>{await servidorListo.catch(()=>{});proceso?.kill()});
 // http.request envía la ruta tal cual; fetch la normalizaría antes.
-function pedir(path,{method='GET',headers={},body}={}){return new Promise((ok,mal)=>{
- const r=http.request({host:'127.0.0.1',port:puerto,path,method,headers},res=>{let t='';res.setEncoding('utf8');res.on('data',d=>t+=d);res.on('end',()=>ok({status:res.statusCode,headers:res.headers,texto:t}))});
- r.on('error',mal);r.end(body);
-})}
+async function pedir(ruta,{method='GET',headers={},body}={}){
+ await servidorListo;
+ return new Promise((ok,mal)=>{
+  const r=http.request({host:'127.0.0.1',port:puerto,path:ruta,method,headers},res=>{let t='';res.setEncoding('utf8');res.on('data',d=>t+=d);res.on('end',()=>ok({status:res.statusCode,headers:res.headers,texto:t}))});
+  r.on('error',mal);r.end(body);
+ });
+}
 
-test('sin cookie, ninguna escritura de la ruta abre la sala',async()=>{
- for(const ruta of ['/sala','/sala/','/sala/sala.js','/%73ala/sala.js','/sala%2Fsala.js','/%2fsala','/%2fsala/','/%2fsala/index.html','/%2fsala/sala.js','/%2F%2Fsala/','/%2Fsala%2Fcli/nucleo.py','/notas%2F..%2Fsala/sala.js','/x/../sala/sala.js']){
-  const r=await pedir(ruta);
+test('sin cookie, ninguna escritura de la ruta abre la sala',{concurrency:true},async()=>{
+ const rutas=['/sala','/sala/','/sala/sala.js','/%73ala/sala.js','/sala%2Fsala.js','/%2fsala','/%2fsala/','/%2fsala/index.html','/%2fsala/sala.js','/%2F%2Fsala/','/%2Fsala%2Fcli/nucleo.py','/notas%2F..%2Fsala/sala.js','/x/../sala/sala.js'];
+ const [resps,doble]=await Promise.all([Promise.all(rutas.map(ruta=>pedir(ruta))),pedir('//sala/')]);
+ resps.forEach((r,i)=>{
+  const ruta=rutas[i];
   assert.equal(r.status,401,ruta);assert.equal(r.headers['cache-control'],'no-store',ruta);assert.equal(r.headers['x-robots-tag'],'noindex, nofollow',ruta);
- }
+ });
  // `//sala/` se lee como host y ruta `/`: responde la portada, nunca la sala.
- assert.doesNotMatch((await pedir('//sala/')).texto,/Sala de redacción/);
+ assert.doesNotMatch(doble.texto,/Sala de redacción/);
 });
-test('con la contraseña la sala abre y sigue sin guardarse en caché',async()=>{
+test('con la contraseña la sala abre y sigue sin guardarse en caché',{concurrency:true},async()=>{
  const body='password='+clave,entrada=await pedir('/sala/_acceso',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Content-Length':body.length},body});
  assert.equal(entrada.status,303);const cookie=entrada.headers['set-cookie'][0].split(';')[0];
- for(const ruta of ['/sala/','/sala/sala.js','/%2fsala/sala.js']){
-  const r=await pedir(ruta,{headers:{cookie}});assert.equal(r.status,200,ruta);assert.equal(r.headers['cache-control'],'no-store',ruta);
- }
- assert.equal((await pedir('/sala/',{headers:{cookie:cookie.slice(0,-1)+'x'}})).status,401);
+ const rutas=['/sala/','/sala/sala.js','/%2fsala/sala.js'];
+ const [okResps,mal]=await Promise.all([
+  Promise.all(rutas.map(ruta=>pedir(ruta,{headers:{cookie}}))),
+  pedir('/sala/',{headers:{cookie:cookie.slice(0,-1)+'x'}}),
+ ]);
+ okResps.forEach((r,i)=>{assert.equal(r.status,200,rutas[i]);assert.equal(r.headers['cache-control'],'no-store',rutas[i])});
+ assert.equal(mal.status,401);
 });
-test('el sitio público responde sin contraseña',async()=>{
- for(const ruta of ['/','/en/','/notas/','/styles.css'])assert.equal((await pedir(ruta)).status,200,ruta);
- for(const ruta of ['/no-existe','/.git/config','/%2e%2e/%2e%2e/etc/passwd'])assert.equal((await pedir(ruta)).status,404,ruta);
- assert.equal((await pedir('/%2Fnotas')).headers.location,'/notas/');
+test('el sitio público responde sin contraseña',{concurrency:true},async()=>{
+ const okRutas=['/','/en/','/notas/','/styles.css'],noRutas=['/no-existe','/.git/config','/%2e%2e/%2e%2e/etc/passwd'];
+ const [oks,nos,redir]=await Promise.all([
+  Promise.all(okRutas.map(ruta=>pedir(ruta))),
+  Promise.all(noRutas.map(ruta=>pedir(ruta))),
+  pedir('/%2Fnotas'),
+ ]);
+ oks.forEach((r,i)=>assert.equal(r.status,200,okRutas[i]));
+ nos.forEach((r,i)=>assert.equal(r.status,404,noRutas[i]));
+ assert.equal(redir.headers.location,'/notas/');
 });
-test('los alias redirigen al dominio canónico y conservan la ruta',async()=>{
- for(const host of ['www.nucleo-ia.cl','web-production-fa22a038.up.railway.app']){
-  const r=await pedir('/notas/?a=1',{headers:{host}});assert.equal(r.status,301);assert.equal(r.headers.location,'https://nucleo-ia.cl/notas/?a=1');
- }
+test('los alias redirigen al dominio canónico y conservan la ruta',{concurrency:true},async()=>{
+ const hosts=['www.nucleo-ia.cl','web-production-fa22a038.up.railway.app'];
+ const [redirs,hc]=await Promise.all([
+  Promise.all(hosts.map(host=>pedir('/notas/?a=1',{headers:{host}}))),
+  pedir('/',{headers:{host:'healthcheck.railway.app'}}),
+ ]);
+ for(const r of redirs){assert.equal(r.status,301);assert.equal(r.headers.location,'https://nucleo-ia.cl/notas/?a=1')}
  // El healthcheck de Railway llega con este host y exige un 2xx.
- assert.equal((await pedir('/',{headers:{host:'healthcheck.railway.app'}})).status,200);
+ assert.equal(hc.status,200);
 });
-test('radar.nucleo-ia.cl abre la sala con contraseña y no duplica el sitio',async()=>{
+test('radar.nucleo-ia.cl abre la sala con contraseña y no duplica el sitio',{concurrency:true},async()=>{
  const headers={host:'radar.nucleo-ia.cl'},ir=ruta=>pedir(ruta,{headers});
- assert.equal((await ir('/')).headers.location,'/sala/');
- for(const ruta of ['/sala/','/%2Fsala/sala.js'])assert.equal((await ir(ruta)).status,401,ruta);
- assert.equal((await ir('/assets/logo.svg')).status,200);
+ const [raizR,sala1,sala2,logo,css,nota]=await Promise.all([ir('/'),ir('/sala/'),ir('/%2Fsala/sala.js'),ir('/assets/logo.svg'),ir('/base.css'),ir('/notas/?a=1')]);
+ assert.equal(raizR.headers.location,'/sala/');
+ assert.equal(sala1.status,401,'/sala/');assert.equal(sala2.status,401,'/%2Fsala/sala.js');
+ assert.equal(logo.status,200);
  // Redirigida, el navegador bloquearía sus tipografías por venir de otro dominio.
- assert.equal((await ir('/base.css')).headers.location,undefined);
- const r=await ir('/notas/?a=1');assert.equal(r.status,302);assert.equal(r.headers.location,'https://nucleo-ia.cl/notas/?a=1');
+ assert.equal(css.headers.location,undefined);
+ assert.equal(nota.status,302);assert.equal(nota.headers.location,'https://nucleo-ia.cl/notas/?a=1');
 });
-test('CSS y JS se revalidan en minutos y con ETag',async()=>{
- for(const ruta of ['/styles.css?v=5','/app.js']){
+test('CSS y JS se revalidan en minutos y con ETag',{concurrency:true},async()=>{
+ await Promise.all(['/styles.css?v=5','/app.js'].map(async ruta=>{
   const r=await pedir(ruta);assert.equal(r.headers['cache-control'],'public, max-age=300',ruta);
   assert.equal((await pedir(ruta,{headers:{'if-none-match':r.headers.etag}})).status,304,ruta);
- }
+ }));
 });
-test('cambiar X-Forwarded-For no evita el límite de intentos',async()=>{
+test('cambiar X-Forwarded-For no evita el límite de intentos',{concurrency:true},async()=>{
  const intento=i=>pedir('/sala/_acceso',{method:'POST',headers:{'x-real-ip':'203.0.113.9','x-forwarded-for':'198.51.100.'+i},body:'password=mala'});
- for(let i=0;i<10;i++)assert.equal((await intento(i)).status,401);
+ const diez=await Promise.all(Array.from({length:10},(_,i)=>intento(i)));
+ for(const r of diez)assert.equal(r.status,401);
  assert.equal((await intento(10)).status,429);
 });
-test('la puerta entrega la sesión de Supabase solo con cookie y nunca la contraseña',async()=>{
+test('la puerta entrega la sesión de Supabase solo con cookie y nunca la contraseña',{concurrency:true},async()=>{
  let recibido,estado=200;
  const supabase=http.createServer((q,s)=>{let b='';q.on('data',x=>b+=x).on('end',()=>{recibido={url:q.url,...JSON.parse(b)};s.writeHead(estado).end(JSON.stringify({access_token:'a',refresh_token:'r',user:{id:'u'}}))})}).listen(0,'127.0.0.1');await once(supabase,'listening');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sala-'));fs.mkdirSync(dir+'/sala');fs.writeFileSync(dir+'/sala/conexion.js',fs.readFileSync(raiz+'sala/conexion.js','utf8').replace(/https:\/\/[a-z]+\.supabase\.co(?=')/,'http://127.0.0.1:'+supabase.address().port));
  const libre=net.createServer().listen(0,'127.0.0.1');await once(libre,'listening');const port=libre.address().port;libre.close();await once(libre,'close');
- const p=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(port),ROOT_DIR:dir,SALA_PASSWORD:clave},stdio:['ignore','pipe','ignore']});await once(p.stdout,'data');
+ const p=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(port),ROOT_DIR:dir,SALA_PASSWORD:clave},stdio:['ignore','pipe','ignore']});
  try{
+  await esperarServidor(p);
   const base=`http://127.0.0.1:${port}/sala/`,sesion=headers=>fetch(base+'_sesion',{method:'POST',headers});
   assert.equal((await sesion({})).status,401);assert.equal(recibido,undefined);
   const cookie=(await fetch(base+'_acceso',{method:'POST',redirect:'manual',body:new URLSearchParams({password:clave})})).headers.get('set-cookie').split(';')[0];

@@ -15,7 +15,13 @@ python3 preview.py
 
 El radar funciona contra el Supabase real y corre todos los días. Las funciones de la sala están desplegadas, pero el flujo de aprobar, publicar y corregir solo se ha probado en un Supabase local, con GitHub y el modelo simulados. Todavía no se ha publicado ninguna nota real. Para activarlo, sigue la sección 5 de `SETUP.md`.
 
-Para revisar las pruebas desde la raíz del sitio:
+Para revisar toda la suite de pruebas desde la raíz del sitio en un solo comando (en paralelo y con caché externa de dependencias, sin escribir en el repositorio):
+
+```sh
+make          # equivale a ./pruebas.sh (usa ./pruebas.sh --verbose para ver todo el detalle)
+```
+
+Si necesitas correr algún bloque por separado:
 
 ```sh
 PYTHONPATH=agentes python3 -m unittest discover -s agentes/tests -v
@@ -27,8 +33,8 @@ NODE_PATH=$(npm root -g) node --test sala/tests/interfaz.test.cjs   # requiere j
 PGLITE_DIR=/private/tmp/nucleo-pglite node --test sala/tests/integracion_db.test.mjs
 ```
 
-La última prueba aplica las migraciones en PGlite (Postgres con pgvector, sin cuentas) y revisa RLS, membresía, Storage, búsqueda vectorial y publicaciones protegidas. Para prepararla: `mkdir -p /private/tmp/nucleo-pglite && cd /private/tmp/nucleo-pglite && npm install @electric-sql/pglite@0.3.16`. No reemplaza una prueba con Supabase real.
+La última prueba aplica las migraciones en PGlite (Postgres con pgvector, sin cuentas) y revisa RLS, membresía, Storage, búsqueda vectorial y publicaciones protegidas. `make` / `./pruebas.sh` prepara y cachea automáticamente las dependencias en `~/.cache/nucleo-ia-ci` (fuera del repositorio). No reemplaza una prueba con Supabase real.
 
-Estas pruebas, las de Deno (`*.test.ts`) y las de `sala/cli` corren solas en cada PR y en cada push a `main`: los comandos y versiones están en `.github/workflows/pruebas.yml`.
+La verificación por defecto es local (`make` / `./pruebas.sh`). El flujo `.github/workflows/pruebas.yml` quedó bajo disparo manual (`workflow_dispatch`).
 
 La configuración futura está en `SETUP.md`. La foto y sus ajustes se guardan en el bucket privado cuando la sala está configurada; hace falta probarlo con Storage real. El estado detallado y las tareas pendientes están en `../../../LEEME_sala_y_marca.md`.

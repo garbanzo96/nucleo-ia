@@ -1,8 +1,8 @@
 name: Pruebas
+# Las pruebas corren en local por defecto (`make` o `./pruebas.sh`).
+# Este flujo queda solo bajo disparo manual para no consumir minutos de GitHub Actions.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -22,14 +22,5 @@ jobs:
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed  # v2.0.5
         with:
           deno-version: '2.9.9'
-      - name: Python (radar)
-        run: PYTHONPATH=agentes python -m unittest discover -s agentes/tests
-      - name: Python (CLI de la sala)
-        run: python -m unittest discover -s sala/cli
-      # Fuera del repo: la raíz se publica tal cual en el sitio.
-      - name: Dependencias de prueba
-        run: npm install --prefix "$RUNNER_TEMP/deps" --ignore-scripts --no-audit --no-fund typescript@5.6.3 jsdom@25.0.1 @electric-sql/pglite@0.3.16
-      - name: Node
-        run: NODE_PATH="$RUNNER_TEMP/deps/node_modules" PGLITE_DIR="$RUNNER_TEMP/deps" node --test '**/*.test.{mjs,cjs}'
-      - name: Deno
-        run: deno test --node-modules-dir=none --no-lock --allow-env '**/*.test.ts'
+      - name: Ejecutar suite completa en paralelo
+        run: NUCLEO_CI_CACHE="$RUNNER_TEMP/nucleo-ci" ./pruebas.sh --verbose
