@@ -121,31 +121,6 @@
     notas.hidden = !items.length;
   }).catch(() => {}); // Sin índice, la portada queda como estaba.
 
-  // Las pautas y los tres casos también se leen sin JavaScript.
-  const selector = document.querySelector('.selector');
-  const cases = [...document.querySelectorAll('.pruebas article')];
-  let index = 0;
-  function showCase(i) {
-    index = (i + cases.length) % cases.length;
-    cases.forEach((item, j) => { item.hidden = j !== index; });
-    selector.querySelector('span').textContent = en
-      ? 'Case ' + (index + 1) + ' of ' + cases.length
-      : 'Caso ' + (index + 1) + ' de ' + cases.length;
-  }
-  cases.forEach(item => {
-    item.querySelectorAll('[hidden]').forEach(el => { el.hidden = false; });
-    const options = item.querySelectorAll('button');
-    options.forEach(button => button.addEventListener('click', () => {
-      options.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-      item.querySelector('[role=status]').textContent = button.dataset.result;
-      item.querySelector('details').open = true;
-    }));
-  });
-  selector.hidden = false;
-  selector.firstElementChild.onclick = () => showCase(index - 1);
-  selector.lastElementChild.onclick = () => showCase(index + 1);
-  showCase(0);
-
   // Cinta de puntos de la marca. La imagen estática queda como respaldo.
   const canvas = document.querySelector('.figura canvas');
   const g = canvas.getContext('2d');

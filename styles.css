@@ -50,13 +50,13 @@ svg {flex-shrink: 0; vertical-align: middle}
 .portada h1 span {display: block; color: var(--cian)}
 .intro p {margin-top: 24px; max-width: 45ch; color: #dbe2ea}
 .acciones {margin-top: 32px; gap: clamp(20px, 2.4vw, 36px); font-size: 16px; flex-wrap: wrap}
-.acciones svg, .descarga svg {transform: rotate(90deg)}
+.acciones svg {transform: rotate(90deg)}
 .boton {min-height: var(--control); padding: 0 22px; border-radius: var(--radio); gap: 22px}
 .enlace {display: inline-flex; align-items: center; min-height: var(--control); text-decoration: underline; text-decoration-color: var(--borde-control)}
 .figura {position: relative; width: 100%; aspect-ratio: 1}
 .figura:not(.activa) {background: url(assets/cinta.png) center / contain no-repeat}
 canvas {width: 100%; height: 100%; position: absolute; inset: 0}
-.pausa,.selector button {display: grid; place-items: center; width: var(--control); height: var(--control); border: 1px solid var(--borde-control); border-radius: 50%; color: var(--lectura)}
+.pausa {display: grid; place-items: center; width: var(--control); height: var(--control); border: 1px solid var(--borde-control); border-radius: 50%; color: var(--lectura)}
 .pausa {position: absolute; bottom: 0; right: 0; background: black; z-index: 2}
 
 /* Webinars */
@@ -78,7 +78,7 @@ canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 #inscripcion :disabled .boton {cursor: default; background: var(--gris)}
 #inscripcion .ayuda {font-size: 14px; margin-top: 16px; color: var(--gris)}
 #inscripcion [role=status].error {color: var(--error)}
-#avances .enlace {margin-top: 12px; color: var(--cian)}
+#nosotros .enlace {margin-top: 12px; color: var(--cian)}
 
 /* Titulares: últimas notas en la portada e índice de notas */
 .encabezado {display: flex; align-items: end; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap}
@@ -90,39 +90,21 @@ canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 .titulares p {margin-top: 12px; font-size: 17px}
 .titulares time {display: block; margin-top: 12px; color: var(--gris); font-size: 15px}
 
-/* Casos */
-.descarga, #contacto a, footer a {display: inline-flex; align-items: center; gap: 8px}
-.descarga {font-size: 15px; color: var(--cian); margin-top: 26px; min-height: var(--control)}
-.pruebas {position: relative; background: var(--panel); border-radius: var(--radio-caja); padding: clamp(24px, 3vw, 42px)}
-.selector {display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px}
-.selector span, article h3 span {font: 14px var(--mono); color: var(--gris)}
-.selector button:first-child svg {transform: rotate(180deg)}
-article + article:not([hidden]) {margin-top: 30px}
-.selector:not([hidden]) ~ article {margin-top: 0}
-article h3 {display: flex; align-items: center; gap: 16px; font-size: 18px}
-article h3 span {color: var(--cian)}
-blockquote {font: clamp(23px, 2.2vw, 30px)/1.35 var(--sans); margin-block: 16px 24px; text-wrap: pretty}
+/* Desplegables y mensajes */
+article h3 {font-size: 18px}
 article p {font-size: 17px}
-.translation {margin-top: -14px; color: var(--gris)}
-.respuestas {display: grid; gap: 10px; margin-top: 12px}
-.respuestas button {font-size: 16px; text-align: left; min-height: var(--control); padding: 14px 16px; border: 1px solid var(--borde-control); border-radius: var(--radio); color: white; line-height: 1.4}
-.respuestas button[aria-pressed=true] {border-color: var(--cian); background: var(--activo)}
+#contacto a, footer a {display: inline-flex; align-items: center; gap: 8px}
 [role=status]:not(:empty) {margin-top: 16px; color: #6be1ff; font-family: var(--sans); font-weight: 700}
 details {margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--borde)}
 summary {padding-block: 12px; font-size: 16px}
 details p {margin-top: 12px}
 details strong {color: white}
 
-/* Método y avances */
-.metodo, .lineas, .equipo {list-style: none}
-.metodo {counter-reset: paso}
-.metodo li {counter-increment: paso; position: relative; padding-left: 54px}
-.metodo li::before {content: counter(paso, decimal-leading-zero); position: absolute; left: 0; top: 1px; color: var(--cian); font: 19px var(--mono)}
-.metodo li + li, .lineas li + li {margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--borde)}
-.metodo li + li::before {top: 29px}
-.nota {color: var(--gris); font-size: 15px}
+/* Nosotros */
+.lineas, .equipo {list-style: none}
+.lineas li + li {margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--borde)}
 /* Equipo y contacto */
-.equipo {margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px clamp(28px, 4vw, 56px)}
+.equipo {margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px clamp(24px, 2.4vw, 32px)}
 .equipo img {width: 152px; height: auto; border-radius: 50%; background: var(--panel); filter: grayscale(1); transition: filter .3s}
 .equipo h3 {margin-top: 24px}
 .equipo p {margin-top: 12px; font-size: 16px}
@@ -164,11 +146,10 @@ footer a {min-height: var(--control)}
 .fuente p {font-size: 17px; margin-top: 14px; overflow-wrap: anywhere}
 .fuente .boton {display: inline-flex; margin-top: 20px; text-decoration: none}
 @media (hover:hover) {
-  a:where(:not(.salto,.boton)):hover,summary:hover,.pausa:hover,.selector button:hover {color: var(--cian)}
-  .contacto:hover,.selector button:hover,.pausa:hover,.respuestas button:hover {border-color: var(--cian)}
+  a:where(:not(.salto,.boton)):hover,summary:hover,.pausa:hover {color: var(--cian)}
+  .contacto:hover,.pausa:hover {border-color: var(--cian)}
   .equipo li:hover img {filter: none}
   .salto:hover {color: black}
-  .descarga:hover {color: white}
   .titulares a:hover :is(h2,h3) {color: var(--cian)}
   #contacto a:hover {color: var(--panel); text-decoration-thickness: 3px}
 }
@@ -213,7 +194,6 @@ footer a {min-height: var(--control)}
   .equipo li {display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 18px}
   .equipo img {width: 100%}
   .equipo h3 {margin-top: 6px}
-  .pruebas {padding: 20px}
   .acciones {gap: 16px}
   #inscripcion {padding: 22px 18px}
   .ponente {align-items: start; gap: 14px}

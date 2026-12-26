@@ -62,11 +62,9 @@ function pagina({titulo,descripcion,raiz,actual,cuerpo}){
   <div class="contenedor fila">
     <a class="marca" href="${raiz}"><img src="${raiz}assets/logotipo.png" alt="Núcleo IA" width="847" height="127"></a>
     <nav id="menu" aria-label="Principal">
-      <a href="${raiz}#webinars">Webinars</a>
-      <a href="${raiz}#avances">El Núcleo</a>
-      <a href="${raiz}#metodo">Método</a>
-      <a href="${raiz}#proyecto">Casos</a>
+      <a href="${raiz}#nosotros">Nosotros</a>
       <a href="${raiz}#equipo">Equipo</a>
+      <a href="${raiz}#webinars">Webinars</a>
       <a class="mobile-contact" href="${raiz}#contacto">Contacto</a>
     </nav>
     <div class="idiomas"><span aria-current="page">ES</span><a href="${raiz}en/" hreflang="en" lang="en" aria-label="English">EN</a></div>
