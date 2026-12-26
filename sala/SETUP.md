@@ -99,24 +99,42 @@ Hará falta una cuenta profesional y una aplicación de Meta con el permiso `ins
 
 ## 9. Webinars
 
-El formulario de la portada se abre solo cuando están estos pasos. Mientras falte alguno, muestra el correo de contacto.
+El formulario de la portada se abre solo cuando están todos estos pasos. Mientras falte alguno, muestra el correo de contacto. Por eso la web se puede publicar sin esperar el DNS, idealmente con el paso 3 ya hecho: sin esa tabla, la sala avisa que no pudo cargar las inscripciones.
 
-1. Crea una cuenta gratuita en [resend.com](https://resend.com). En Domains agrega `nucleo-ia.cl`.
-2. Resend entrega tres registros: un MX y un TXT con nombre `send`, y un TXT con nombre `resend._domainkey`. Quien administra Cloudflare los agrega tal cual, en «solo DNS». No tocan la web ni el correo actual. Espera a que Resend marque el dominio como verificado; puede tardar hasta 72 horas.
-3. En API Keys crea una clave con permiso «Sending access», limitada a `nucleo-ia.cl`, y guárdala como secreto:
+Estado al 26-12-2026: el paso 1 está hecho. El paso 2 espera acceso a Cloudflare, que administra Annael. No hay clave de API, y la migración y la función no se han desplegado.
+
+1. Cuenta en [resend.com](https://resend.com) con `nucleo-ia.cl` agregado en Domains. *(Hecho.)*
+2. Registros DNS en Cloudflare. **Copia los valores del panel de Resend (Domains → `nucleo-ia.cl`) en el momento de configurarlos**: mandan sobre esta tabla y sobre su documentación, que describe otros. El 26-12-2026 el panel mostraba:
+
+   | Tipo | Nombre | Contenido | Proxy |
+   | --- | --- | --- | --- |
+   | TXT | `resend._domainkey` | el del panel | no aplica |
+   | CNAME | `rsend` | el del panel | solo DNS (nube gris) |
+   | CNAME | `send` | el del panel | solo DNS (nube gris) |
+
+   Ese día no había registros públicos con esos nombres. Si Cloudflare avisa que alguno ya existe, no lo reemplaces sin revisar qué es: un CNAME no puede compartir nombre con otro registro. No hay que tocar los demás registros.
+
+   Para ver si ya se publicaron:
+
+   ```sh
+   dig +short TXT resend._domainkey.nucleo-ia.cl; dig +short CNAME rsend.nucleo-ia.cl; dig +short CNAME send.nucleo-ia.cl
+   ```
+
+   Después, en Resend, pide verificar el dominio y espera el estado «Verified». Puede tardar hasta 72 horas.
+3. Aplica la migración y despliega la función, en este orden. No depende del DNS y se puede adelantar:
+
+   ```sh
+   npx -y supabase@2.40.7 db push
+   npx -y supabase@2.40.7 functions deploy webinars --use-api
+   ```
+
+4. **Solo con el dominio verificado**, crea en API Keys una clave con permiso «Sending access», limitada a `nucleo-ia.cl`, y guárdala como secreto. Con la clave puesta el formulario se abre; si el dominio no está verificado, las personas quedan inscritas pero la confirmación no sale.
 
    ```sh
    read -rs "V?Clave de Resend: " && npx -y supabase@2.40.7 secrets set RESEND_API_KEY="$V"; unset V
    ```
 
-4. Aplica la migración y despliega la función, en este orden y **antes** de publicar la web:
-
-   ```sh
-   npx -y supabase@2.40.7 db push
-   npx -y supabase@2.40.7 functions deploy webinars
-   ```
-
-5. Publica la web. `SALA_PASSWORD` en Railway debe ser la del usuario compartido (sección 2).
-6. Comprueba que https://nucleo-ia.cl/api/webinars responda `{"disponible":true}`. Inscríbete con un correo tuyo, revisa que llegue la confirmación y prueba la baja.
+5. Publica la web, si aún no lo está. `SALA_PASSWORD` en Railway debe ser la del usuario compartido (sección 2).
+6. Comprueba que https://nucleo-ia.cl/api/webinars responda `{"disponible":true}`; puede tardar un minuto. Inscríbete con un correo tuyo, revisa que llegue la confirmación y que no caiga en spam, y prueba la baja.
 
 Nota: GitHub Pages sirve el `robots.txt` del proyecto bajo `/nucleo-ia/`, pero los buscadores leen el de la raíz del dominio. La sala lleva `noindex`; ninguna de las dos cosas reemplaza el acceso con contraseña. El modelo de embeddings es `gemini-embedding-2` con 768 dimensiones, según la [guía de Google](https://ai.google.dev/gemini-api/docs/embeddings).
