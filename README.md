@@ -41,6 +41,8 @@ La configuración inicial está en `sala/SETUP.md`, sección 9.
 ## Edición del sitio
 
 - Edita `index.html` y `en/index.html` en paralelo. Conserva los identificadores de sección para los enlaces entre idiomas.
+- `assets/compartir.jpg` y `assets/compartir-en.jpg` son las imágenes que se ven al compartir el enlace. Salen de `Identidad_Nucleo_IA/Fuente_editable/compartir_web.html`, fuera de este repositorio. Una nota con foto comparte su foto.
+- El correo de contacto con dominio propio está pendiente: `sala/SETUP.md`, sección 10.
 - Ambas páginas comparten `base.css`, `styles.css`, `app.js` y `assets/`. No requieren compilación ni conexión a servicios de IA.
 - `base.css` tiene las tipografías, los colores y los tamaños comunes de todo el sitio. `styles.css` agrega la portada y las notas; `sala/sala.css`, la sala. La puerta de contraseña (`server.mjs`) usa solo `base.css`.
 - Si cambias esos archivos, sube su número de versión (`?v=8`) en `index.html`, `en/index.html`, `sala/index.html`, `server.mjs` y `VERSION` de `sala/supabase/functions/_shared/publicacion.mjs`. Una prueba avisa si no coinciden.

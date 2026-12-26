@@ -25,6 +25,9 @@ test('la nota escapa todo el texto y lleva sus partes en orden',()=>{
  assert.match(html,/class="nota-texto"[^]*class="fuentes"[^]*<a href="https:\/\/arxiv\.org\/abs\/2401\.12345">Análisis de un modelo<\/a><span>Autora A\. arXiv, 2026\.<\/span>/);
  assert(!/foto\.jpg|<figure|Corrección|lamina/.test(html));
  const completa=paginaNota(conNota({foto:true,foto_alt:'Una "sala"',correccion:'3 de enero: se corrigió el plazo.'},{revision:4}));
+ // Al compartir la nota se ve su foto; sin foto, la imagen general.
+ const compartida=h=>h.match(/property="og:image" content="https:\/\/nucleo-ia\.cl\/([^"]*)"/)[1];
+ assert.match(compartida(completa),/^notas\/[^/]+\/foto\.jpg\?v=4$/);assert.equal(compartida(html),'assets/compartir.jpg');
  assert.match(completa,/foto\.jpg\?v=4" alt="Una &quot;sala&quot;"[^]*Foto: Imagen: autora[^]*class="fuentes"[^]*3 de enero: se corrigió el plazo/);
  assert(indiceNotas([{slug:'123',titulo:'<img>'}]).includes('&lt;img&gt;'));
 });

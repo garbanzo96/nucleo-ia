@@ -137,4 +137,22 @@ Estado al 26-12-2026: el paso 1 está hecho. El paso 2 espera acceso a Cloudflar
 5. Publica la web, si aún no lo está. `SALA_PASSWORD` en Railway debe ser la del usuario compartido (sección 2).
 6. Comprueba que https://nucleo-ia.cl/api/webinars responda `{"disponible":true}`; puede tardar un minuto. Inscríbete con un correo tuyo, revisa que llegue la confirmación y que no caiga en spam, y prueba la baja.
 
+## 10. Correo de contacto con dominio propio
+
+La web muestra `gabriel.salas@uchile.cl`. **No la cambies antes de terminar los pasos 1 a 3**: al 26-12-2026 `nucleo-ia.cl` no tiene registros MX y un correo a `contacto@nucleo-ia.cl` no llegaría a nadie. Necesita el mismo acceso a Cloudflare que la sección 9.
+
+Se usa Email Routing de Cloudflare, que recibe en el dominio y reenvía a un correo existente. Sus registros van en la raíz y los de Resend en `rsend`, `send` y `resend._domainkey`, así que pueden convivir.
+
+1. En Cloudflare, `nucleo-ia.cl` → Email Routing: revisa los registros MX y TXT que propone y actívalos. Si avisa que ya existen otros MX, detente y averigua de qué son.
+2. Crea la dirección `contacto@nucleo-ia.cl` con el correo de destino. Cloudflare envía un mensaje a ese destino y hay que abrir el enlace para verificarlo. Cada dirección reenvía a un solo destino.
+3. Escribe a `contacto@nucleo-ia.cl` desde una cuenta distinta de la de destino y confirma que llegue.
+4. Cambia la dirección en la web y en los correos de los webinars, corre las pruebas, vuelve a desplegar la función `webinars` y publica:
+
+   ```sh
+   perl -pi -e 's/gabriel\.salas\@uchile\.cl/contacto\@nucleo-ia.cl/g' index.html en/index.html server.mjs sala/supabase/functions/_shared/webinars.mjs
+   ./pruebas.sh
+   ```
+
+Email Routing solo recibe. Las respuestas salen desde el correo de destino, salvo que se configure un servicio de envío para esa dirección.
+
 Nota: GitHub Pages sirve el `robots.txt` del proyecto bajo `/nucleo-ia/`, pero los buscadores leen el de la raíz del dominio. La sala lleva `noindex`; ninguna de las dos cosas reemplaza el acceso con contraseña. El modelo de embeddings es `gemini-embedding-2` con 768 dimensiones, según la [guía de Google](https://ai.google.dev/gemini-api/docs/embeddings).

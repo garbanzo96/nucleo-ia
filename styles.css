@@ -202,7 +202,8 @@ footer a {min-height: var(--control)}
   .indice .titulares li:first-child {padding-bottom: 40px}
   .columnas {gap: 28px}
   .equipo {margin-top: 32px; gap: 48px 24px}
-  footer {flex-wrap: wrap; gap: 20px; padding-block: 34px}
+  footer {flex-wrap: wrap; gap: 4px 20px; padding-block: 34px}
+  footer .marca {width: 100%}
   footer p {order: 1; width: 100%}
 }
 @media (max-width: 480px) {

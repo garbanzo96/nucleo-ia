@@ -37,7 +37,7 @@ export async function huellaPost(p){return sha256(new TextEncoder().encode(JSON.
 export function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 // Cabecera, pie y estilos de las notas: los mismos de la portada (index.html). Al subir la versión del CSS allá, súbela aquí.
 const VERSION=8;
-function pagina({titulo,descripcion,raiz,actual,cuerpo}){
+function pagina({titulo,descripcion,raiz,actual,cuerpo,ruta='',foto}){
   return `<!doctype html>
 <html lang="es-CL">
 <head>
@@ -46,6 +46,14 @@ function pagina({titulo,descripcion,raiz,actual,cuerpo}){
 <title>${esc(titulo)} · Núcleo IA</title>
 <meta name="description" content="${esc(descripcion.slice(0,160))}">
 <meta name="theme-color" content="#000000">
+<meta property="og:type" content="${ruta?'article':'website'}">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(descripcion)}">
+<meta property="og:url" content="https://nucleo-ia.cl/notas/${ruta}">
+<meta property="og:image" content="https://nucleo-ia.cl/${foto?`notas/${ruta}${foto}`:'assets/compartir.jpg'}">
+<meta property="og:site_name" content="Núcleo IA">
+<meta property="og:locale" content="es_CL">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="${raiz}assets/icono-48.png">
 <link rel="stylesheet" href="${raiz}base.css?v=${VERSION}">
 <link rel="stylesheet" href="${raiz}styles.css?v=${VERSION}">
@@ -74,8 +82,9 @@ ${cuerpo}
   <a class="marca" href="${raiz}"><img src="${raiz}assets/logotipo.png" alt="Núcleo IA" width="847" height="127" loading="lazy"></a>
   <p>© 2026 Núcleo IA · Santiago, Chile</p>
   <a href="${raiz}notas/" aria-current="${actual}">Notas</a>
-  <a href="https://www.grupoenigma.cl/es/">ENIGMA <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-  <a href="${raiz}en/" hreflang="en" lang="en">English</a>
+  <a href="https://www.grupoenigma.cl/es/">ENIGMA</a>
+  <a href="https://www.instagram.com/nucleo.ia_/">Instagram</a>
+  <a href="https://www.linkedin.com/company/nucleo-ia-cl/">LinkedIn</a>
 </footer>
 </body>
 </html>
@@ -84,7 +93,7 @@ ${cuerpo}
 const hoy=f=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(f?new Date(f):new Date());
 export function paginaNota(post){
   const n=post.nota,fecha=hoy(post.publicado_en),punto=s=>/[.!?…]$/.test(s)?s:s+'.';
-  return pagina({titulo:n.titulo,descripcion:n.bajada,raiz:'../../',actual:'true',cuerpo:`<article class="contenedor nota">
+  return pagina({titulo:n.titulo,descripcion:n.bajada,raiz:'../../',actual:'true',ruta:`${esc(post.id)}/`,foto:n.foto&&`foto.jpg?v=${post.revision||1}`,cuerpo:`<article class="contenedor nota">
   <header class="nota-titulo">
     <h1>${esc(n.titulo)}</h1>
     <p>${esc(n.bajada)}</p>
