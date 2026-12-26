@@ -160,6 +160,12 @@ test('la inscripción se valida, confirma por correo una vez y limita los intent
  for(let i=0;i<4;i++)await inscribir(url,{email:'mala'});
  assert.equal((await inscribir(url)).status,429);
 });
+test('con la fecha ya puesta, quien se inscribe recibe el enlace enseguida',async t=>{
+ const {url,db,estado}=await conWebinars(t);await db.programar({fecha:new Date(Date.now()+30*60e3).toISOString(),enlace:'https://meet.example/a',version:'v1'});
+ assert.equal((await inscribir(url)).status,200);
+ for(let i=0;i<40&&estado.correos.length<2;i++)await new Promise(r=>setTimeout(r,25));
+ assert.equal(estado.correos.length,2);assert.match(estado.correos[1].text,/https:\/\/meet\.example\/a/);
+});
 test('el enlace de baja pide confirmar y borra la fila solo con POST',async t=>{
  const {url,db,estado}=await conWebinars(t);await inscribir(url);
  const enlace=estado.correos[0].headers['List-Unsubscribe'].slice(1,-1).replace('https://nucleo-ia.cl/api/webinars',url);

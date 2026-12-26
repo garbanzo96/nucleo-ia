@@ -336,7 +336,10 @@ async function webinars(req, res) {
       email.startsWith('.') || email.includes('..') || email.includes('.@')) return responder(400);
   try {
     const { inscrito, correo } = await llamarWebinars({ op: 'inscribir', email, idioma: data.idioma });
-    return responder(inscrito === true ? 200 : 503, { inscrito, correo });
+    responder(inscrito === true ? 200 : 503, { inscrito, correo });
+    // Si ya hay fecha, el enlace sale enseguida: quien se inscribe a última hora no alcanza el envío de cada hora.
+    if (inscrito === true) llamarWebinars({ op: 'pendientes' }).catch((err) => console.error('Recordatorios:', err.message));
+    return;
   } catch (err) {
     console.error('Inscripción:', err.message);
     return responder(503);

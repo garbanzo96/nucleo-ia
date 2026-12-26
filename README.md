@@ -26,7 +26,7 @@ El recorrido completo:
 
 1. La persona se inscribe en la portada. `server.mjs` revisa el correo y el consentimiento, limita a 10 intentos por IP en 15 minutos y llama a la función `webinars` de Supabase con la sesión de la sala.
 2. La función guarda el correo en la tabla `inscripciones` y envía la confirmación por Resend, a lo más una al día por correo.
-3. En la sala, pestaña Webinars, están la lista, su descarga en CSV y la fecha con el enlace. Al guardar la fecha se avisa a todos. Quien se inscribe después recibe el aviso dentro de una hora.
+3. En la sala, pestaña Webinars, están la lista, su descarga en CSV y la fecha con el enlace. Al guardar la fecha se avisa a todos. Quien se inscribe después recibe el enlace enseguida.
 4. El recordatorio sale solo desde las 9:00 del día anterior. `server.mjs` pregunta cada hora si queda algo por enviar.
 5. Cada correo trae su enlace de baja, que borra la inscripción completa.
 
