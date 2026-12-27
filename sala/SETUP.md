@@ -99,7 +99,7 @@ Hará falta una cuenta profesional y una aplicación de Meta con el permiso `ins
 
 ## 9. Webinars
 
-El formulario de la portada se abre solo cuando están todos estos pasos. Mientras falte alguno, muestra el correo de contacto. Por eso la web se puede publicar sin esperar el DNS, idealmente con el paso 3 ya hecho: sin esa tabla, la sala avisa que no pudo cargar las inscripciones.
+El formulario de la portada recibe inscripciones desde que está hecho el paso 3, sin esperar el DNS ni Resend. Hasta que exista la clave del paso 4 no sale ningún correo: la persona queda en la lista, la sala muestra «No salió» y no se puede guardar la fecha. Si la lista no responde, la portada ofrece inscribirse por correo.
 
 Estado al 26-12-2026: el paso 1 está hecho. El paso 2 espera acceso a Cloudflare, que administra Annael. No hay clave de API, y la migración y la función no se han desplegado.
 
@@ -128,7 +128,7 @@ Estado al 26-12-2026: el paso 1 está hecho. El paso 2 espera acceso a Cloudflar
    npx -y supabase@2.40.7 functions deploy webinars --use-api
    ```
 
-4. **Solo con el dominio verificado**, crea en API Keys una clave con permiso «Sending access», limitada a `nucleo-ia.cl`, y guárdala como secreto. Con la clave puesta el formulario se abre; si el dominio no está verificado, las personas quedan inscritas pero la confirmación no sale.
+4. **Solo con el dominio verificado**, crea en API Keys una clave con permiso «Sending access», limitada a `nucleo-ia.cl`, y guárdala como secreto. Con la clave puesta empiezan a salir las confirmaciones, y al guardar la fecha en la sala se avisa a todas las personas inscritas, también a las anteriores.
 
    ```sh
    read -rs "V?Clave de Resend: " && npx -y supabase@2.40.7 secrets set RESEND_API_KEY="$V"; unset V

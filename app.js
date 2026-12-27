@@ -55,14 +55,14 @@
     const unavailable = () => message(
       'La inscripción en línea no está disponible. Escríbenos para inscribirte.',
       'Online registration is unavailable. Email us to sign up.', true);
-    message('Consultando disponibilidad…', 'Checking availability…');
+    // Si la lista no responde al abrir la página, queda el botón para inscribirse por correo.
+    const porCorreo = () => { fields.hidden = true; form.querySelector('.por-correo').hidden = false; };
     fetch(form.action, { signal: AbortSignal.timeout(20000) })
       .then(r => r.ok && r.json())
       .then(data => {
-        if (data?.disponible !== true) return unavailable();
+        if (data?.disponible !== true) return porCorreo();
         fields.disabled = false;
-        status.textContent = '';
-      }).catch(unavailable);
+      }).catch(porCorreo);
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -82,6 +82,7 @@
           form.reset();
           fields.hidden = true;
           if (data.correo) message('Listo. Te enviamos un correo de confirmación.', 'Done. We sent you a confirmation email.');
+          else if (data.correo === null) message('Listo. Quedaste en la lista.', 'Done. You are on the list.');
           else message('Quedaste en la lista, pero no pudimos enviar el correo de confirmación. Te escribiremos con la fecha.',
             'You are on the list, but we couldn’t send the confirmation email. We will write to you with the date.');
           status.tabIndex = -1;

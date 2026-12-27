@@ -136,15 +136,16 @@ async function conWebinars(t,{resend=true}={}){
 }
 const inscribir=(url,campos={},headers={})=>fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify({email:' Persona@example.org ',consentimiento:true,idioma:'es',...campos})});
 
-test('sin conexión o sin servicio de correo, el formulario queda cerrado',async t=>{
+test('sin conexión el formulario queda cerrado; sin servicio de correo igual guarda la inscripción',async t=>{
  const libre=net.createServer().listen(0,'127.0.0.1');await once(libre,'listening');const port=libre.address().port;libre.close();await once(libre,'close');
  const p=spawn(process.execPath,[raiz+'server.mjs'],{env:{PORT:String(port),ROOT_DIR:raiz,BIND_ADDRESS:'127.0.0.1'},stdio:['ignore','pipe','ignore']});t.after(()=>p.kill());await esperarServidor(p);
  const url=`http://127.0.0.1:${port}/api/webinars`;
  assert.deepEqual(await (await fetch(url)).json(),{disponible:false});
  assert.equal((await inscribir(url)).status,503);
  const {url:sinCorreo,db}=await conWebinars(t,{resend:false});
- assert.deepEqual(await (await fetch(sinCorreo)).json(),{disponible:false});
- assert.equal((await inscribir(sinCorreo)).status,503);assert.equal(db.filas.length,0);
+ assert.deepEqual(await (await fetch(sinCorreo)).json(),{disponible:true});
+ for(let i=0;i<2;i++)assert.deepEqual(await (await inscribir(sinCorreo)).json(),{inscrito:true,correo:null});
+ assert.equal(db.filas.length,1);assert.equal(db.filas[0].confirmado,false);
 });
 test('la inscripción se valida, confirma por correo una vez y limita los intentos',async t=>{
  const {url,db,estado}=await conWebinars(t);

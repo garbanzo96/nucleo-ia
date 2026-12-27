@@ -77,6 +77,7 @@ canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 .consentimiento input {flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--cian)}
 #inscripcion .boton {width: 100%; justify-content: center; font-size: 16px}
 #inscripcion :disabled .boton {cursor: default; background: var(--gris)}
+#inscripcion .por-correo {margin-top: 24px}
 #inscripcion .ayuda {font-size: 14px; margin-top: 16px; color: var(--gris)}
 #inscripcion [role=status].error {color: var(--error)}
 

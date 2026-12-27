@@ -81,7 +81,7 @@ async function enviarPendientes({ db, enviar }, ahora) {
 }
 
 export async function atender(b, { db, enviar, ahora = new Date() }) {
-  if (b?.op === 'estado') return { disponible: !!enviar };
+  if (b?.op === 'estado') return { disponible: true };
   if (b?.op === 'baja') {
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.id)) throw Error('Enlace de baja inválido');
     await db.quitar(b.id);
@@ -91,15 +91,17 @@ export async function atender(b, { db, enviar, ahora = new Date() }) {
     await db.programar(null);
     return { programa: null };
   }
-  if (!enviar) throw Error('Falta configurar el envío de correos (ver SETUP.md, Webinars)');
   if (b?.op === 'inscribir') {
     if (typeof b.email !== 'string' || !['es', 'en'].includes(b.idioma)) throw Error('Inscripción inválida');
     const id = await db.inscribir(b.email, b.idioma);
     if (!id) return { inscrito: true, correo: true }; // Ya recibió su confirmación en el último día.
-    const enviado = await enviar([correo('confirmacion', { ...b, id })]);
+    // Sin servicio de correo la lista igual recibe inscripciones: correo null indica que no hay confirmación que esperar.
+    const enviado = enviar ? await enviar([correo('confirmacion', { ...b, id })]) : null;
     if (!enviado) await db.sinConfirmar(id);
     return { inscrito: true, correo: enviado };
   }
+  if (!enviar && b?.op === 'pendientes') return { tipo: null, enviados: 0, incompleto: false };
+  if (!enviar) throw Error('Falta configurar el envío de correos (ver SETUP.md, Webinars)');
   if (b?.op === 'pendientes') return enviarPendientes({ db, enviar }, ahora);
   if (b?.op === 'programar') {
     const fecha = desdeSantiago(b.fecha);
