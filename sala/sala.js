@@ -46,7 +46,7 @@ const RADAR=['candidatos','historias','trabajos'],COLUMNAS={
  candidatos:q=>q.select('id,titulo,titulo_es,resumen,resumen_es,url,fuente_id,fuente_primaria,historia_id,puntaje,estado,creado_en',{count:'exact'}).in('estado',['nuevo','guardado']).order('estado').order('creado_en',{ascending:false}),
  historias:q=>q.select('*',{count:'exact'}).in('estado',['nuevo','guardado']).order('estado').order('creado_en',{ascending:false}),
  papers:q=>q.select('id,doi,titulo,autores,venue,anio,abstract,url_abierta,url,pregunta,metodo,n,hallazgo,limites,citas,texto_fuente,ficha_basada_en_abstract,creado_en').order('creado_en',{ascending:false}),
- posts:q=>q.select('id,candidato_id,formato,tipo_gancho,laminas,descripcion,sugerencia_imagen,credito_imagen,checklist,estado,aprobado_por,aprobado_en,url_web,fuente_primaria,revision,aprobacion,imagenes_aprobadas,imagen_privada,encuadre,oscurecimiento,ganchos,creado_en,publicado_en').order('creado_en',{ascending:false}),
+ posts:q=>q.select('id,candidato_id,nota,formato,tipo_gancho,laminas,descripcion,sugerencia_imagen,credito_imagen,checklist,estado,aprobado_por,aprobado_en,url_web,fuente_primaria,revision,aprobacion,imagenes_aprobadas,imagen_privada,encuadre,oscurecimiento,ganchos,creado_en,publicado_en').order('creado_en',{ascending:false}),
  inscripciones:q=>q.select('id,email,idioma,creado_en,confirmado_en',{count:'exact'}).order('creado_en',{ascending:false}),
  trabajos:q=>q.select('*').order('creado_en',{ascending:false}).limit(10)};
 async function query(table){const {data,error,count}=await (COLUMNAS[table]||(q=>q.select('*')))(db.from(table)); if(error) throw error; totales[table]=count; return data||[];}
