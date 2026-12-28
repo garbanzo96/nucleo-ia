@@ -89,7 +89,9 @@ Los prompts maestros se editan en Configuración → Prompts; cada cambio crea u
 
 ## 7. Cambiar la contraseña
 
-Cuando alguien sale del Núcleo: Authentication → Users → el usuario de la sala → Reset password o cambio directo, y luego cierra sus sesiones. Comparte la nueva contraseña solo con quienes siguen.
+Con acceso a los dos proyectos, `python3 sala/cli/cambiar_clave.py` pide la contraseña nueva y la deja igual en Supabase y en Railway. La consola de Supabase solo ofrece recuperarla por correo, y `sala@nucleo-ia.cl` no tiene buzón.
+
+Hazlo cuando alguien salga del Núcleo y comparte la nueva solo con quienes siguen.
 
 Si quieres revocar el acceso de la CLI en este Mac: `npx -y supabase@2.40.7 logout`.
 
