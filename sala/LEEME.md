@@ -11,6 +11,17 @@ cd "$(dirname '/Users/gabrielsalas/Desktop/enigma/proyecto IA/03_Nucleo_IA/Web_N
 python3 preview.py
 ```
 
+## Editar un carrusel
+
+En el Editor, elige **3. Láminas** y abre **Foto y recorte**. El selector indica a qué láminas se aplicará una foto nueva. Si sueltas una imagen directamente sobre una miniatura o la vista previa, se aplica solo a esa lámina.
+
+- Arrastra la foto dentro del marco. Aumenta el zoom si necesitas más espacio para moverla. Con el foco en la vista previa, las flechas desplazan la foto y Mayús aumenta el paso.
+- El zoom, la posición y el oscurecimiento se guardan por lámina. **Restablecer** centra la imagen al 100 %. **Volver al diseño automático** recupera la composición original, incluidas las panorámicas.
+- Arrastra las miniaturas para cambiar el orden o usa los botones de flecha junto a **Duplicar**. Los recortes manuales viajan con cada lámina.
+- Guarda el borrador antes de salir. Las fotos nuevas aún sin subir quedan fuera del respaldo local.
+
+La cabecera muestra la operación en curso y el tiempo transcurrido. En el radar, la barra cuenta etapas completadas. Cada etapa puede tardar un tiempo distinto. Si recargas la sala, el seguimiento se reanuda para la investigación activa más reciente de los últimos 40 minutos.
+
 ## Estado
 
 El radar funciona contra el Supabase real y corre todos los días. Las funciones de la sala están desplegadas, pero el flujo de aprobar, publicar y corregir solo se ha probado en un Supabase local, con GitHub y el modelo simulados. Todavía no se ha publicado ninguna nota real. Para activarlo, sigue la sección 5 de `SETUP.md`.

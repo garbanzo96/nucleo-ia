@@ -27,6 +27,16 @@ cd "/Users/gabrielsalas/Desktop/enigma/proyecto IA/03_Nucleo_IA/Web_Nucleo_IA/nu
 
 Desde aquí cualquier agente puede correr, en esta carpeta, `npx -y supabase@2.40.7 db push` (migraciones) y `npx -y supabase@2.40.7 functions deploy` (funciones). Pídele que antes corra las pruebas locales de `LEEME.md`.
 
+### Actualizar una sala existente para guardar los recortes
+
+Antes de servir el editor con recortes por lámina, despliega la función desde la carpeta `sala/` vinculada al proyecto.
+
+```sh
+npx -y supabase@2.40.7 functions deploy guardar_post
+```
+
+La función anterior omite el campo `recorte` al guardar. La nueva lo valida dentro de `posts.laminas` y admite borradores anteriores. Este cambio no requiere una migración SQL. Para verificarlo, guarda dos láminas con la misma foto y distintos recortes, vuelve a abrir el borrador y comprueba ambos encuadres.
+
 ## 2. Usuario compartido de la sala
 
 1. En el panel de Supabase: Authentication → Users → Add user → Create new user.

@@ -189,6 +189,7 @@ const CASOS=[
 }],
 ['guardar y reabrir conserva imagen privada, encuadre y oscurecimiento',async()=>{
  const {File}=require('node:buffer'),{w,calls,uploads}=setup(),d=w.document;
+ w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
  const file=new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'fondo.png',{type:'image/png'});
  Object.defineProperty(d.getElementById('imagen'),'files',{value:[file],configurable:true});
  await d.getElementById('imagen').onchange();
@@ -196,7 +197,8 @@ const CASOS=[
  d.getElementById('oscurecer').value='44';d.getElementById('oscurecer').dispatchEvent(new w.Event('input'));
  await d.getElementById('guardar-post').onclick();
  const saved=calls.find(x=>x.name==='guardar_post').body;
- assert.equal(uploads.length,1);assert.equal(saved.imagen_privada,uploads[0]);assert.equal(saved.encuadre,32);assert.equal(saved.oscurecimiento,44);
+ assert.equal(uploads.length,1);assert.equal(saved.imagen_privada,uploads[0]);assert.equal(saved.laminas[0].recorte.x,32);assert.equal(saved.laminas[0].recorte.sombra,44);
+ assert.equal(saved.laminas[1].recorte,undefined);assert.notEqual(saved.encuadre,32);
  d.getElementById('nuevo-post').onclick();d.getElementById('post-lista').value=saved.id||'11111111-1111-4111-8111-111111111111';
  await d.getElementById('abrir-post').onclick();
  assert.equal(d.getElementById('encuadre').value,'32');assert.equal(d.getElementById('oscurecer').value,'44');
@@ -311,6 +313,7 @@ const CASOS=[
 }],
 ['la foto general llega a todas las láminas y cada foto va a las láminas que se elijan',async()=>{
  const {File}=require('node:buffer'),{w,calls,uploads}=setup(),d=w.document,$=id=>d.getElementById(id);let n=0;w.URL.createObjectURL=()=>'blob:'+(++n);
+ w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
  const pegar=async()=>{Object.defineProperty($('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});await $('imagen').onchange()};
  const ir=i=>{for(let k=0;k<10;k++)$('anterior').onclick();for(let k=0;k<i;k++)$('siguiente').onclick()};
  const modo=v=>{$('imagen-destino').value=v;$('imagen-destino').onchange()};
@@ -322,20 +325,102 @@ const CASOS=[
  assert.equal($('siguiente').hidden,true);assert.equal($('anterior').hidden,false);
  ir(3);assert.equal($('imagen-destino').value,'esta');assert.equal(marcadas(),'...x..');await pegar();assert.equal(mapa(),'111211');
  $('encuadre').value='10';$('encuadre').dispatchEvent(new w.Event('input'));
- ir(2);assert.equal(prev().mitad,undefined);assert.equal($('encuadre').value,'50');ir(0);assert.equal(prev().mitad,'izq');
+ ir(2);assert.equal(prev().mitad,undefined);assert.equal(w.__test.getPost().laminas[2].recorte,undefined);assert.equal($('zoom').value,'140');ir(0);assert.equal(prev().mitad,'izq');
  await $('guardar-post').onclick();const saved=calls.find(x=>x.name==='guardar_post').body;
- assert.equal(uploads.length,2);assert.deepEqual([saved.imagen_privada,saved.laminas[3].imagen],uploads);assert.equal(saved.laminas[3].encuadre,10);assert.equal(saved.laminas[2].imagen,undefined);
+ assert.equal(uploads.length,2);assert.deepEqual([saved.imagen_privada,saved.laminas[3].imagen],uploads);assert.equal(saved.laminas[3].recorte.x,10);assert.equal(saved.laminas[2].imagen,undefined);
  await $('guardar-post').onclick();assert.equal(uploads.length,2);
  // De aquí en adelante: foto nueva desde la lámina 5; seguidas, se reparten mitad y mitad.
  ir(4);modo('adelante');assert.equal(marcadas(),'....xx');await pegar();assert.equal(mapa(),'111233');assert.equal(prev().mitad,'izq');ir(5);assert.equal(prev().mitad,'der');
- $('encuadre').value='80';$('encuadre').dispatchEvent(new w.Event('input'));assert.equal(w.__test.getPost().laminas[4].encuadre,80);
+ $('encuadre').value='80';$('encuadre').dispatchEvent(new w.Event('input'));assert.equal(w.__test.getPost().laminas[5].recorte.x,80);
+ assert.equal(w.__test.getPost().laminas[4].recorte,undefined);assert.equal(prev().mitad,undefined);
  // Esta y otra: elegir láminas sueltas y poner una foto que ya está en el borrador.
  ir(1);$('foto-laminas').children[4].onclick();assert.equal($('imagen-destino').value,'elegir');assert.equal(marcadas(),'.x..x.');ir(3);assert.equal(marcadas(),'.x..x.');
- $('foto-usadas').children[1].onclick();assert.equal(mapa(),'121223');assert.equal(w.__test.getPost().laminas[1].encuadre,10);assert.match($('notice').textContent,/láminas 2 y 5/);
+ $('foto-usadas').children[1].onclick();assert.equal(mapa(),'121223');assert.equal(w.__test.getPost().laminas[1].recorte,undefined);assert.equal(w.__test.getPost().laminas[3].recorte.x,10);assert.match($('notice').textContent,/láminas 2 y 5/);
  // Quitar deja la lámina sin foto, y la general se puede volver a poner.
  ir(2);$('quitar-imagen').onclick();assert.equal(mapa(),'12-223');assert.equal(prev().foto,undefined);$('foto-usadas').children[0].onclick();assert.equal(mapa(),'121223');assert.equal(w.__test.getPost().laminas[2].imagen,undefined);
  $('foto-laminas').children[2].onclick();await pegar();assert.match($('notice').textContent,/Marca al menos una/);
  modo('todas');$('foto-usadas').children[2].onclick();assert.equal(mapa(),'333333');assert.ok(w.__test.getPost().laminas.every(l=>!l.imagen));
+}],
+['cada recorte se mueve con su lámina y se puede restablecer sin tocar la copia',async()=>{
+ const {File}=require('node:buffer'),{w}=setup(),d=w.document,$=id=>d.getElementById(id),laminas=()=>w.__test.getPost().laminas;
+ w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
+ Object.defineProperty($('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});
+ await $('imagen').onchange();
+ for(const [k,v] of [['zoom',200],['encuadre',40],['vertical',25],['oscurecer',60]]){$(k).value=v;$(k).oninput()}
+ const original={...laminas()[0].recorte};
+ assert.deepEqual(original,{zoom:200,x:40,y:25,sombra:60});
+ $('duplicar').click();
+ const marco=$('preview-wrap');
+ marco.setPointerCapture=()=>{};marco.getBoundingClientRect=()=>({width:270});
+ marco.onpointerdown({button:0,pointerId:1,clientX:100,clientY:100});
+ marco.onpointermove({pointerId:1,clientX:60,clientY:60});
+ marco.onlostpointercapture();
+ assert.ok(laminas()[1].recorte.x>40 && laminas()[1].recorte.y>25);
+ assert.deepEqual({...laminas()[0].recorte},original);
+ const copia={...laminas()[1].recorte};
+ const ev={dataTransfer:{setData(){}},preventDefault(){}};
+ $('tira').children[1].ondragstart(ev);$('tira').children[3].ondrop(ev);
+ assert.deepEqual({...laminas()[3].recorte},copia);
+ $('restablecer').click();assert.deepEqual({...laminas()[3].recorte},{zoom:100,x:50,y:50,sombra:20});
+ $('automatico').click();assert.equal(laminas()[3].recorte,undefined);
+ $('tira').children[0].click();assert.equal($('zoom').value,'200');
+ assert.equal($('vertical').value,'25');
+ $('quitar-imagen').click();assert.equal(laminas()[0].recorte,undefined);assert.equal(laminas()[0].sin_foto,true);
+ $('foto-usadas').children[0].ondragstart(ev);$('tira').children[0].ondrop(ev);
+ assert.equal(laminas()[0].sin_foto,undefined);
+}],
+['si una función antigua descarta los recortes sigue pendiente el guardado',async()=>{
+ const {w,db,rows}=setup(),d=w.document,$=id=>d.getElementById(id);
+ const recorte={x:35,y:25,zoom:180,sombra:10};
+ w.__test.getPost().laminas[0].recorte=recorte;
+ const inv=db.functions.invoke;
+ db.functions.invoke=async(n,o)=>{
+  const respuesta=await inv(n,o);
+  if(n==='guardar_post'){
+   rows.posts=structuredClone(rows.posts);
+   delete rows.posts[0].laminas[0].recorte;
+  }
+  return respuesta;
+ };
+ await $('guardar-post').onclick();
+ assert.match($('notice').textContent,/omitió los recortes/);
+ assert.match($('estado-post').textContent,/sin guardar/);
+ assert.deepEqual(JSON.parse(w.localStorage.getItem('nucleo-sala-respaldo')).post.laminas[0].recorte,recorte);
+ db.functions.invoke=inv;
+ await $('guardar-post').onclick();
+ assert.equal($('estado-post').textContent,'Borrador guardado');
+ assert.equal(w.localStorage.getItem('nucleo-sala-respaldo'),null);
+}],
+['el radar retoma el avance al cargar y vuelve a mostrarse tras una tarea del editor',async()=>{
+ const {w,rows}=setup(),d=w.document,$=id=>d.getElementById(id);
+ rows.trabajos=[{id:'radar',tipo:'noticias',estado:'en_curso',creado_en:new Date().toISOString(),detalle:'Paso 2 de 4 · Traduciendo notas'}];
+ await w.__test.load();
+ assert.equal($('lanzar').disabled,true);
+ const barra=$('progreso').querySelector('progress');
+ assert.equal(barra.max,4);assert.equal(barra.value,1);
+ assert.match($('tarea').textContent,/Traduciendo notas/);
+ const pendiente=$('guardar-post').onclick();
+ assert.match($('tarea').textContent,/Guardando/);
+ await pendiente;
+ assert.match($('tarea').textContent,/Traduciendo notas/);
+ assert.equal(barra.value,1);
+}],
+['el avance distingue una espera de IA de una subida y se cierra incluso si falla',async()=>{
+ const {File}=require('node:buffer'),{w,db}=setup(),d=w.document,$=id=>d.getElementById(id);
+ const barra=$('progreso').querySelector('progress');
+ let liberar;
+ db.functions.invoke=()=>new Promise(r=>{liberar=r});
+ const espera=$('redactar').onclick();
+ assert.equal($('progreso').hidden,false);assert.match($('tarea').textContent,/carrusel/);
+ assert.equal(barra.hasAttribute('value'),false);
+ liberar({error:{}});await espera;assert.equal($('progreso').hidden,true);
+ Object.defineProperty($('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});
+ await $('imagen').onchange();
+ db.storage.from=()=>({upload:()=>new Promise(r=>{liberar=r})});
+ const subida=$('guardar-post').onclick();
+ assert.equal(barra.hasAttribute('value'),true);assert.equal(barra.max,1);assert.match($('tarea').textContent,/1 de 1/);
+ liberar({error:{message:'sin conexión'}});await subida;
+ assert.equal($('progreso').hidden,true);assert.equal($('guardar-post').disabled,false);
 }],
 ['las flechas del teclado cambian de lámina salvo al escribir',()=>{
  const {w}=setup(),d=w.document;d.getElementById('app').hidden=false;d.getElementById('editor').hidden=false;const tecla=(el,key)=>el.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
@@ -343,6 +428,7 @@ const CASOS=[
 }],
 ['el respaldo local no guarda referencias a fotos que no se subieron',async()=>{
  const {File}=require('node:buffer'),{w}=setup(),d=w.document;
+ w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
  Object.defineProperty(d.getElementById('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});
  await d.getElementById('imagen').onchange();assert.ok(w.__test.getPost().imagen_privada);
  const r=()=>JSON.parse(w.localStorage.getItem('nucleo-sala-respaldo')).post;assert.equal(r().imagen_privada,null);
