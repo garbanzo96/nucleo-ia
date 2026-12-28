@@ -204,6 +204,38 @@ const CASOS=[
  assert.equal(d.getElementById('encuadre').value,'32');assert.equal(d.getElementById('oscurecer').value,'44');
  assert.match(d.querySelector('.slide-photo').style.backgroundImage,/blob:test/);
 }],
+['guardar encuadre conserva la sexta lámina nítida y permite recuperar el recorte tras reabrir',async()=>{
+ const {File}=require('node:buffer'),{w,calls,uploads}=setup(),d=w.document,$=id=>d.getElementById(id);
+ w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
+ const fotos=['una','otra'].map(nombre=>new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],nombre+'.png',{type:'image/png'}));
+ Object.defineProperty($('imagen'),'files',{value:fotos,configurable:true});
+ await $('imagen').onchange();
+ $('marcar-todas').click();$('aplicar-foto').click();
+ $('tira').children[5].click();
+ assert.equal($('preview').dataset.foto,'interior');
+ assert.equal($('preview').dataset.mitad,'der');
+ assert.match($('vista-fuente').textContent,/arXiv/);
+ const cambiar=(id,v)=>{$(id).value=v;$(id).oninput()};
+ cambiar('zoom',230);cambiar('encuadre',21);cambiar('vertical',42);cambiar('oscurecer',35);
+ const recorte={zoom:230,x:21,y:42,sombra:35};
+ await $('guardar-encuadre').onclick();
+ const enviado=calls.find(x=>x.name==='guardar_post').body;
+ assert.equal(uploads.length,1);assert.equal(enviado.imagen_privada,uploads[0]);
+ assert.deepEqual({...enviado.laminas[5].recorte},recorte);
+ assert.equal(enviado.laminas[4].recorte,undefined);
+ assert.equal($('estado-post').textContent,'Borrador guardado');
+ $('foto-usadas').children[1].click();assert.equal($('zoom').value,'100');
+ $('foto-usadas').children[0].click();assert.equal($('zoom').value,'230');
+ $('nuevo-post').click();$('post-lista').value=enviado.id;await $('abrir-post').onclick();
+ $('tira').children[5].click();
+ assert.deepEqual({...w.__test.getPost().laminas[5].recorte},recorte);
+ assert.equal($('recuperar-encuadre').hidden,true);
+ cambiar('zoom',300);assert.equal($('recuperar-encuadre').hidden,false);
+ $('recuperar-encuadre').click();
+ assert.deepEqual({...w.__test.getPost().laminas[5].recorte},recorte);
+ assert.equal($('recuperar-encuadre').hidden,true);
+ assert.equal($('preview').dataset.foto,'interior');
+}],
 ['un archivo inválido no reemplaza la imagen ni se envía a Storage',async()=>{
  const {File}=require('node:buffer'),{w,uploads}=setup(),d=w.document;
  const file=new File([new Uint8Array(16)],'falso.png',{type:'image/png'});

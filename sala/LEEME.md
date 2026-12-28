@@ -2,7 +2,7 @@
 
 ## Abrir la demostración
 
-En Mac, haz doble clic en `ABRIR_DEMO.command`. Se abrirá la sala en el navegador con datos ficticios. La demostración no necesita cuentas, no guarda cambios y no publica. Cierra la ventana de Terminal para detenerla.
+En Mac, haz doble clic en `ABRIR_DEMO.command`. Se abrirá la sala en el navegador con datos ficticios. La demostración no necesita cuentas ni publica. Solo recuerda los encuadres de las fotos de ejemplo en el navegador si está disponible el almacenamiento local. Cierra la ventana de Terminal para detenerla.
 
 Si macOS no abre el archivo, desde Terminal ejecuta:
 
@@ -18,7 +18,7 @@ En el Editor, elige **3. Láminas** y abre **Foto y recorte**. Toca una foto par
 - Para repetir la foto actual, abre **Aplicar a varias láminas**, marca los destinos y pulsa **Usar esta foto**. También puedes quitar fotos en grupo.
 
 - Arrastra la foto dentro del marco. Aumenta el zoom si necesitas más espacio para moverla. Con el foco en la vista previa, las flechas desplazan la foto y Mayús aumenta el paso.
-- El zoom, la posición y el oscurecimiento se guardan por lámina. **Restablecer** centra la imagen al 100 %. **Volver al diseño automático** recupera la composición original, incluidas las panorámicas.
+- **Guardar encuadre** fija el zoom, la posición y el oscurecimiento de esta lámina y guarda el borrador completo. **Recuperar guardado** recupera el último encuadre de esa foto en la lámina si vuelves a moverla. **Restablecer** centra la imagen al 100 %. **Volver al diseño automático** recupera la composición original, incluidas las panorámicas.
 - Usa las flechas del contador para recorrer las láminas. Para cambiar el orden, arrastra las miniaturas o elige **Texto → Más opciones de la lámina → Mover a la posición**. Los recortes manuales viajan con cada lámina.
 - Guarda el borrador antes de salir. Las fotos nuevas aún sin subir quedan fuera del respaldo local.
 

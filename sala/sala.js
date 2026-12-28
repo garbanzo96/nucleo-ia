@@ -236,11 +236,21 @@ function creditos(){const f=[...new Set(post.laminas.map(l=>(l.fuente||'').trim(
 const rutaDe=i=>{const l=post.laminas[i];return l.sin_foto?null:l.imagen||post.imagen_privada||null};
 const fotoDe=i=>fotos.get(rutaDe(i));
 const ajustesFoto=()=>post.laminas[current].imagen?post.laminas[current]:post;
-// Las láminas seguidas con la misma foto se la reparten de a dos, mitad y mitad, con un encuadre distinto por par. La general vuelve desenfocada al cierre.
-function composicion(i){const n=post.laminas.length,foto=fotoDe(i),cierre=k=>k>0&&k===n-1&&!post.laminas[k].imagen,igual=k=>k>=0&&k<n&&!cierre(k)&&rutaDe(k)===rutaDe(i);
- let inicio=i;while(!cierre(i)&&igual(inicio-1))inicio--;const pos=i-inicio,par=i-pos%2,mitad=foto&&!foto.vertical&&!cierre(i)&&igual(par)&&igual(par+1)?(pos%2?'der':'izq'):'';
- let antes=pos;if(!post.laminas[i].imagen){antes=0;for(let k=0;k<(mitad?par:i);k++)if(igual(k))antes++}
- return {foto,mitad,vez:Math.floor((antes+(mitad?0:1))/2),tipoFoto:i===0?'portada':!foto?'':cierre(i)?'cierre':'interior'}}
+// Las panorámicas se reparten de a dos, también al final del carrusel.
+function composicion(i){
+ const foto=fotoDe(i);
+ const igual=k=>k>=0 && k<post.laminas.length && rutaDe(k)===rutaDe(i);
+ let inicio=i;
+ while(igual(inicio-1))inicio--;
+ const pos=i-inicio,par=i-pos%2;
+ const mitad=foto && !foto.vertical && igual(par+1) ? (pos%2?'der':'izq') : '';
+ let antes=pos;
+ if(!post.laminas[i].imagen){
+  antes=0;
+  for(let k=0;k<(mitad?par:i);k++)if(igual(k))antes++;
+ }
+ return {foto,mitad,vez:Math.floor((antes+(mitad?0:1))/2),tipoFoto:i===0?'portada':foto?'interior':''};
+}
 const DETALLES=[['1','50% 50%'],['1.4','30% 45%'],['1.25','75% 40%'],['1.5','55% 60%']];
 // Una lámina puede usar el fondo general y tener su propio recorte.
 // x e y indican el porcentaje del excedente que queda a la izquierda y arriba.
@@ -283,6 +293,18 @@ function panel(id) {
 for (const b of document.querySelectorAll('.inspector [aria-controls]'))
   b.onclick = () => panel(b.getAttribute('aria-controls'));
 
+// El último encuadre guardado sigue a la lámina al reordenar. Durante la
+// edición se puede volver al de cada foto sin mezclar láminas que la comparten.
+const encuadresGuardados = new WeakMap();
+function recordarEncuadre(i) {
+  const lamina = post.laminas[i], ruta = rutaDe(i);
+  if (!ruta) return;
+  if (!encuadresGuardados.has(lamina)) encuadresGuardados.set(lamina,new Map());
+  const porFoto = encuadresGuardados.get(lamina);
+  if (lamina.recorte) porFoto.set(ruta,{...lamina.recorte});
+  else porFoto.delete(ruta);
+}
+const encuadreGuardado = () => encuadresGuardados.get(post.laminas[current])?.get(rutaDe(current));
 const controlesFoto = {zoom:'zoom',encuadre:'x',vertical:'y',oscurecer:'sombra'};
 function mostrarAjustes() {
   const foto = fotoDe(current), manual = !!post.laminas[current].recorte;
@@ -303,6 +325,8 @@ function mostrarAjustes() {
   $('zoom-rapido').value = r.zoom;
   $('valor-rapido').textContent = r.zoom+'%';
   $('automatico').hidden = !manual;
+  const anterior = encuadreGuardado();
+  $('recuperar-encuadre').hidden = !anterior || (manual && Object.values(controlesFoto).every(k=>anterior[k]===r[k]));
   for (const [id,k] of Object.entries(controlesFoto)) {
     $(id).value = Math.round(r[k]);
     $('valor-'+id).textContent = $(id).value+'%';
@@ -331,6 +355,10 @@ for (const [id,k] of Object.entries(controlesFoto)) {
 $('zoom-rapido').oninput = () => {
   $('zoom').value = $('zoom-rapido').value;
   $('zoom').oninput();
+};
+$('recuperar-encuadre').onclick = () => {
+  const anterior = encuadreGuardado();
+  if (anterior) ajustarFoto({...anterior});
 };
 $('restablecer').onclick = () => ajustarFoto({zoom:100,x:50,y:50,sombra:20});
 $('automatico').onclick = () => ajustarFoto(null);
@@ -380,8 +408,7 @@ lienzo.onkeydown = e => {
 };
 function pintarFoto() {
   const preview = $('preview'), r = post.laminas[current].recorte;
-  const {foto,tipoFoto,mitad,vez} = composicion(current);
-  const tipo = foto && r && current ? 'interior' : tipoFoto;
+  const {foto,tipoFoto:tipo,mitad,vez} = composicion(current);
   if (tipo) preview.dataset.foto = tipo;
   else delete preview.dataset.foto;
   if (mitad && !r) preview.dataset.mitad = mitad;
@@ -530,7 +557,11 @@ function ponerFoto(ruta,laminas){const todas=laminas.length>1&&laminas.length===
  }
  for(const l of laminas){
   const misma=ruta && anteriores[post.laminas.indexOf(l)]===ruta;
-  if(!misma)delete l.recorte;
+  if(!misma){
+   const anterior=encuadresGuardados.get(l)?.get(ruta);
+   if(anterior)l.recorte={...anterior};
+   else delete l.recorte;
+  }
   if(misma&&!todas)continue;
   for(const k of ['imagen','encuadre','oscurecimiento','sin_foto'])delete l[k];
   if(todas)continue;
@@ -653,6 +684,7 @@ function faltantes(){const f=[],n=post.nota;if(!post.fuente_primaria)f.push('peg
 function syncControls(){
   const falta=faltantes(),publicada=post.estado==='publicado',enCurso=post.estado==='publicando',ocupado=busy||imageValidation;
   $('guardar-post').disabled=ocupado||publicada||enCurso;$('publicar-web').disabled=ocupado||publicada||enCurso||!!falta.length;$('ver-nota').disabled=ocupado||publicada||enCurso||!!falta.length;$('descargar').disabled=ocupado;
+  $('guardar-encuadre').disabled=$('guardar-post').disabled;
   $('faltantes').textContent=publicada?'Esta nota ya está publicada. Si cambias algo, podrás publicar la corrección.':enCurso?'':falta.length?'Para publicar falta: '+falta.join('; ')+'.':'Todo listo para publicar.';$('faltantes').classList.toggle('listo',!falta.length);
   $('nota-foto-caja').hidden=!post.nota.foto;$('nota-correccion-caja').hidden=!post.publicado_en;$('redactar-nota').disabled=$('redactar').disabled=ocupado;
   syncNavegacion();
@@ -747,7 +779,7 @@ $('inscritos-descargar').onclick=()=>{
  // shortcut: la base entrega hasta 1.000 filas por consulta; paginar si la lista pasa de ahí.
  if((totales.inscripciones??0)>inscritos.length)notify(`El archivo trae los ${miles(inscritos.length)} inscritos más recientes de ${miles(totales.inscripciones)}.`)};
 function renderPosts(){const selected=$('post-lista').value;$('post-lista').innerHTML='<option value="">Selecciona un borrador</option>'+posts.map(p=>`<option value="${esc(p.id)}">${esc(p.nota?.titulo||p.laminas?.[0]?.titulo||'Sin título')} · ${p.publicado_en&&p.estado!=='publicado'?'corrección, ':''}${esc(p.estado==='aprobado'?'borrador':p.estado)}</option>`).join('');$('post-lista').value=selected}
-$('abrir-post').onclick=async()=>{const p=posts.find(x=>x.id===$('post-lista').value);if(!p){notify('Selecciona un borrador.');return}if(dirty&&conTexto()&&!confirm('Hay cambios sin guardar. ¿Abrir el borrador seleccionado?'))return;setBusy(true,'Abriendo el borrador…');try{post=normalizarPost(structuredClone(p));candidateId=post.candidato_id;temaActual=null;alternas={base:'',urls:[]};respaldar(null);current=0;clearImage();dirty=false;renderHooks();fillEditor();if(post.estado==='publicado')comprobarSitio(post.id);await cargarFotos();notify(post.estado==='publicado'?'Nota publicada abierta. Si cambias algo y guardas, empieza una corrección: el sitio no cambia hasta que la publiques.':'Borrador abierto.')}catch(err){notify('Borrador abierto, pero '+err.message)}finally{setBusy(false)}};
+$('abrir-post').onclick=async()=>{const p=posts.find(x=>x.id===$('post-lista').value);if(!p){notify('Selecciona un borrador.');return}if(dirty&&conTexto()&&!confirm('Hay cambios sin guardar. ¿Abrir el borrador seleccionado?'))return;setBusy(true,'Abriendo el borrador…');try{post=normalizarPost(structuredClone(p));post.laminas.forEach((_,i)=>recordarEncuadre(i));candidateId=post.candidato_id;temaActual=null;alternas={base:'',urls:[]};respaldar(null);current=0;clearImage();dirty=false;renderHooks();fillEditor();if(post.estado==='publicado')comprobarSitio(post.id);await cargarFotos();notify(post.estado==='publicado'?'Nota publicada abierta. Si cambias algo y guardas, empieza una corrección: el sitio no cambia hasta que la publiques.':'Borrador abierto.')}catch(err){notify('Borrador abierto, pero '+err.message)}finally{setBusy(false)}};
 async function guardar(){
  const pendientes=rutasFotos().filter(r=>fotos.get(r)?.file);
  for(const [i,ruta] of pendientes.entries()){
@@ -769,10 +801,33 @@ async function guardar(){
   respaldar(post);
   throw Error('El servidor guardó el texto y las fotos, pero omitió los recortes. Mantén la pestaña abierta y vuelve a guardar cuando se actualice la sala.');
  }
+ post.laminas.forEach((_,i)=>recordarEncuadre(i));
  dirty=false;
  respaldar(null);
 }
-$('guardar-post').onclick=async()=>{if(!db)return;if(imageValidation){notify('Espera a que termine la validación de la imagen.');return}setBusy(true,'Guardando el borrador…');try{await guardar();notify('Borrador guardado.',true)}catch(err){notify('No se pudo guardar: '+err.message)}finally{setBusy(false)}};
+async function guardarBorrador(fijarEncuadre=false){
+ if(!db||busy)return;
+ if(imageValidation){notify('Espera a que termine la validación de la imagen.');return}
+ if(fijarEncuadre){
+  if(!fotoDe(current)||$('guardar-encuadre').disabled)return;
+  // Fijar también una panorámica automática antes de que cambie el orden.
+  ajustarFoto({...recorteDe(current)});
+  if(demo){
+   recordarEncuadre(current);
+   guardarEncuadreDemo();
+   mostrarAjustes();
+   return;
+  }
+ }
+ setBusy(true,'Guardando el borrador…');
+ try{
+  await guardar();
+  notify(fijarEncuadre?`Encuadre de la lámina ${current+1} y borrador guardados.`:'Borrador guardado.',true);
+ }catch(err){notify('No se pudo guardar: '+err.message)}
+ finally{setBusy(false)}
+}
+$('guardar-post').onclick=()=>guardarBorrador();
+$('guardar-encuadre').onclick=()=>guardarBorrador(true);
 $('redactar').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}if(post.laminas.some(l=>l.titulo||l.cuerpo||l.imagen||l.recorte)&&!confirm(`Esto reemplazará las láminas actuales${post.laminas.some(l=>l.imagen||l.recorte)?' y sus fotos y recortes propios':''}. ¿Continuar?`))return;setBusy(true,'Generando el carrusel…');notify('Suele tardar entre 1 y 2 minutos. Mantén abierta la pestaña.',true);try{const data=await invoke('redactar',{alternativas:post.fuente_primaria===alternas.base?alternas.urls:[],fuente_primaria:post.fuente_primaria,formato:post.formato,tipo_gancho:post.tipo_gancho,tema:temaActual});if(!Array.isArray(data?.borrador?.laminas))throw Error('El servidor no entregó láminas.');cerrarDestinos();post.laminas=normalizarPost(data.borrador).laminas;post.descripcion=data.borrador.descripcion||'';post.sugerencia_imagen=data.borrador.sugerencia_imagen;post.ganchos=data.borrador.ganchos||[];if(data.formato)post.formato=data.formato;if(data.tipo_gancho)post.tipo_gancho=data.tipo_gancho;usarFuente(data);current=0;marcarCambio();renderHooks();fillEditor();panel('panel-texto');$('paso-laminas').scrollIntoView?.();notify([data.advertencia||'Revisa cada afirmación y cifra en la fuente.',...(data.alertas||[])].join(' · '))}catch(err){notify('No se pudo redactar: '+err.message)}finally{setBusy(false)}};
 // Si el medio bloquea la lectura, el servidor usa otra nota del mismo hecho: se cambia el enlace y se dice.
 function usarFuente(data){if(!data.fuente_primaria||data.fuente_primaria===post.fuente_primaria)return;post.fuente_primaria=alternas.base=data.fuente_primaria;data.alertas=[...(data.alertas||[]),'La fuente principal bloquea la lectura automática: se usó '+host(data.fuente_primaria)]}
@@ -875,7 +930,20 @@ $('config-guardar').onclick=async()=>{try{const valor=JSON.parse($('config-valor
 fillEditor();
 syncControls();
 
-// Vista local para revisar la interfaz sin cuentas, claves ni escrituras.
+// La demo guarda solo las coordenadas y el identificador de una foto de
+// ejemplo. Nunca escribe el archivo elegido por el usuario ni llama a Supabase.
+const clavesDemo=new WeakMap();
+function guardarEncuadreDemo(){
+ const lamina=post.laminas[current],clave=clavesDemo.get(lamina),imagen=rutaDe(current);
+ if(clave && imagen.startsWith('demo/')){
+  try{
+   window.localStorage.setItem(clave,JSON.stringify({imagen,recorte:lamina.recorte}));
+   notify('Encuadre guardado en este navegador.',true);
+   return;
+  }catch{}
+ }
+ notify('Encuadre guardado solo en esta sesión de prueba.',true);
+}
 const demo=['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('demo') === '1';
 if (demo) {
   const noDisponible={message:'La demostración no guarda datos ni llama servicios.'};
@@ -897,7 +965,21 @@ if (demo) {
     fotos.set(imagen,{url:'../assets/equipo/'+id+'-480.jpg',ancho:480,alto:480,vertical:true});
     return {tipo:'gancho',titulo,cuerpo,fuente:'Núcleo IA',alt:titulo,imagen};
   });
+  post.laminas.forEach((lamina,i)=>{
+    const clave='nucleo-sala-demo-encuadre-'+lamina.imagen;
+    clavesDemo.set(lamina,clave);
+    try{
+      const {imagen,recorte}=JSON.parse(window.localStorage.getItem(clave))||{};
+      if(!fotos.has(imagen)||!recorte)return;
+      const {x,y,zoom,sombra}=recorte;
+      if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||
+         !Number.isInteger(zoom)||zoom<100||zoom>400||!Number.isInteger(sombra)||sombra<0||sombra>85)return;
+      Object.assign(lamina,{imagen,recorte:{x,y,zoom,sombra}});
+      recordarEncuadre(i);
+    }catch{}
+  });
+  $('ayuda-encuadre').textContent='La demo guarda los encuadres de ejemplo en este navegador si el almacenamiento está disponible.';
   $('entrando').hidden=true;$('app').hidden=false;$('usuario').textContent=usuario;
-  const banner=document.createElement('p');banner.textContent='Demostración local · datos ficticios · no guarda ni publica';banner.className='demo-banner';$('app').prepend(banner);
+  const banner=document.createElement('p');banner.textContent='Demostración local · solo guarda encuadres de ejemplo · no publica';banner.className='demo-banner';$('app').prepend(banner);
   renderRadar([]);renderLibrary();renderConfig(Array.from({length:30},(_,i)=>({id:'f'+i,nombre:'Fuente de ejemplo '+(i+1),peso:1,aceptados:0,descartados:0})));renderPosts();fillEditor();syncControls();
 } else entrarDirecto();

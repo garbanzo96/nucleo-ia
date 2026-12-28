@@ -204,7 +204,8 @@ progress:indeterminate::-webkit-progress-bar {background: transparent}
 .inspector .campos > button {justify-self: stretch}
 .inspector .campos details + details {border-top: 0; margin-top: -14px}
 .acciones-foto {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px}
-.acciones-foto button,#automatico {font-size: 14px; min-height: 36px; padding: 6px 8px}
+#ajustes-foto #ayuda-encuadre {margin: 10px 0 0; font-size: 13px}
+.acciones-foto button,.acciones-encuadre button {font-size: 14px; min-height: 36px; padding: 6px 8px}
 #ajustes-foto {border-top: 1px solid var(--linea); padding-top: 12px}
 #ajustes-foto .pareja {grid-template-columns: repeat(2,minmax(0,1fr))}
 #ajustes-foto label {font-size: 14px; color: var(--lectura); font-weight: 400}
@@ -348,13 +349,11 @@ progress:indeterminate::-webkit-progress-bar {background: transparent}
 .slide.sin-titulo .slide-content h2{display:none}
 .slide.sin-titulo .slide-content p{font-size:50px;line-height:1.25;font-weight:600}
 .slide.sin-titulo.largo .slide-content p{font-size:42px}
-/* Foto: portada, panorámicas de a dos láminas y cierre atenuado */
+/* Foto de portada y panorámicas de a dos láminas. */
 .slide:not([data-foto]) :is(.slide-photo,.slide-veil,.slide-top,.slide-bottom){display:none}
 .slide-photo{right:auto;width:1080px}
 .slide[data-mitad] .slide-photo{width:2160px}
 .slide[data-mitad=der] .slide-photo{left:-1080px}
-.slide[data-foto=cierre] .slide-photo{filter:blur(10px);transform:scale(1.08)}
-.slide[data-foto=cierre] .slide-veil{background:rgba(0,0,0,.72)!important}
 .slide:is([data-foto=portada],[data-foto=interior]) .slide-content>div:nth-child(2){margin-top:auto;margin-bottom:56px}
 .slide-content footer img{mix-blend-mode:lighten}
 .slide[data-foto=interior] .slide-bottom{background:linear-gradient(to bottom,transparent,rgba(0,0,0,.76) 300px,rgba(0,0,0,.95))}
