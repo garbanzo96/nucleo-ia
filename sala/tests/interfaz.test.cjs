@@ -197,7 +197,7 @@ const CASOS=[
  d.getElementById('oscurecer').value='44';d.getElementById('oscurecer').dispatchEvent(new w.Event('input'));
  await d.getElementById('guardar-post').onclick();
  const saved=calls.find(x=>x.name==='guardar_post').body;
- assert.equal(uploads.length,1);assert.equal(saved.imagen_privada,uploads[0]);assert.equal(saved.laminas[0].recorte.x,32);assert.equal(saved.laminas[0].recorte.sombra,44);
+ assert.equal(uploads.length,1);assert.equal(saved.laminas[0].imagen,uploads[0]);assert.equal(saved.laminas[0].recorte.x,32);assert.equal(saved.laminas[0].recorte.sombra,44);
  assert.equal(saved.laminas[1].recorte,undefined);assert.notEqual(saved.encuadre,32);
  d.getElementById('nuevo-post').onclick();d.getElementById('post-lista').value=saved.id||'11111111-1111-4111-8111-111111111111';
  await d.getElementById('abrir-post').onclick();
@@ -314,38 +314,54 @@ const CASOS=[
 ['la foto general llega a todas las láminas y cada foto va a las láminas que se elijan',async()=>{
  const {File}=require('node:buffer'),{w,calls,uploads}=setup(),d=w.document,$=id=>d.getElementById(id);let n=0;w.URL.createObjectURL=()=>'blob:'+(++n);
  w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
- const pegar=async()=>{Object.defineProperty($('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});await $('imagen').onchange()};
- const ir=i=>{for(let k=0;k<10;k++)$('anterior').onclick();for(let k=0;k<i;k++)$('siguiente').onclick()};
- const modo=v=>{$('imagen-destino').value=v;$('imagen-destino').onchange()};
- const mapa=()=>[...$('foto-laminas').children].map(b=>b.style.backgroundImage.match(/blob:(\d)/)?.[1]||'-').join('');
- const marcadas=()=>[...$('foto-laminas').children].map(b=>b.getAttribute('aria-pressed')==='true'?'x':'.').join('');
+ const pegar=async(cantidad=1)=>{
+  const files=Array.from({length:cantidad},()=>new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'}));
+  Object.defineProperty($('imagen'),'files',{value:files,configurable:true});
+  await $('imagen').onchange();
+ };
+ const ir=i=>$('tira').children[i].click();
+ const mapa=()=>[...$('tira').children].map(b=>b.style.backgroundImage.match(/blob:(\d)/)?.[1]||'-').join('');
+ const varias=()=>{$('varias-fotos').open=true;$('varias-fotos').ontoggle()};
  const prev=()=>$('preview').dataset;
- assert.equal($('imagen-destino').value,'todas');await pegar();assert.equal(mapa(),'111111');
+ await pegar(2);
+ assert.equal(mapa(),'1-----');
+ assert.equal($('foto-usadas').children.length,2);
+ ir(1);$('foto-usadas').children[1].click();
+ assert.equal(mapa(),'12----');
+ assert.match(d.querySelector('.slide-photo').style.backgroundImage,/blob:2/);
+ ir(0);varias();$('marcar-todas').click();
+ assert.equal(mapa(),'12----');
+ $('aplicar-foto').click();assert.equal(mapa(),'111111');
  for(let i=0;i<6;i++){ir(i);assert.match(d.querySelector('.slide-photo').style.backgroundImage,/blob:1/);assert.ok(prev().foto)}
  assert.equal($('siguiente').hidden,true);assert.equal($('anterior').hidden,false);
- ir(3);assert.equal($('imagen-destino').value,'esta');assert.equal(marcadas(),'...x..');await pegar();assert.equal(mapa(),'111211');
+ ir(3);$('foto-usadas').children[1].click();assert.equal(mapa(),'111211');
  $('encuadre').value='10';$('encuadre').dispatchEvent(new w.Event('input'));
  ir(2);assert.equal(prev().mitad,undefined);assert.equal(w.__test.getPost().laminas[2].recorte,undefined);assert.equal($('zoom').value,'140');ir(0);assert.equal(prev().mitad,'izq');
  await $('guardar-post').onclick();const saved=calls.find(x=>x.name==='guardar_post').body;
  assert.equal(uploads.length,2);assert.deepEqual([saved.imagen_privada,saved.laminas[3].imagen],uploads);assert.equal(saved.laminas[3].recorte.x,10);assert.equal(saved.laminas[2].imagen,undefined);
  await $('guardar-post').onclick();assert.equal(uploads.length,2);
  // De aquí en adelante: foto nueva desde la lámina 5; seguidas, se reparten mitad y mitad.
- ir(4);modo('adelante');assert.equal(marcadas(),'....xx');await pegar();assert.equal(mapa(),'111233');assert.equal(prev().mitad,'izq');ir(5);assert.equal(prev().mitad,'der');
+ ir(4);await pegar();assert.equal(mapa(),'111231');varias();$('marcar-adelante').click();$('aplicar-foto').click();assert.equal(mapa(),'111233');assert.equal(prev().mitad,'izq');ir(5);assert.equal(prev().mitad,'der');
  $('encuadre').value='80';$('encuadre').dispatchEvent(new w.Event('input'));assert.equal(w.__test.getPost().laminas[5].recorte.x,80);
  assert.equal(w.__test.getPost().laminas[4].recorte,undefined);assert.equal(prev().mitad,undefined);
- // Esta y otra: elegir láminas sueltas y poner una foto que ya está en el borrador.
- ir(1);$('foto-laminas').children[4].onclick();assert.equal($('imagen-destino').value,'elegir');assert.equal(marcadas(),'.x..x.');ir(3);assert.equal(marcadas(),'.x..x.');
- $('foto-usadas').children[1].onclick();assert.equal(mapa(),'121223');assert.equal(w.__test.getPost().laminas[1].recorte,undefined);assert.equal(w.__test.getPost().laminas[3].recorte.x,10);assert.match($('notice').textContent,/láminas 2 y 5/);
+ // Aplicar la foto de la lámina 4 a las láminas 2 y 5 no mueve la selección.
+ ir(3);varias();assert.ok($('aplicar-foto').disabled);
+ const opciones=$('destinos-foto').querySelectorAll('input');
+ opciones[1].click();opciones[4].click();$('aplicar-foto').click();
+ assert.equal($('contador').textContent,'4 / 6');assert.equal(mapa(),'121223');
+ assert.equal(w.__test.getPost().laminas[1].recorte,undefined);
+ assert.equal(w.__test.getPost().laminas[3].recorte.x,10);assert.match($('notice').textContent,/láminas 2 y 5/);
  // Quitar deja la lámina sin foto, y la general se puede volver a poner.
  ir(2);$('quitar-imagen').onclick();assert.equal(mapa(),'12-223');assert.equal(prev().foto,undefined);$('foto-usadas').children[0].onclick();assert.equal(mapa(),'121223');assert.equal(w.__test.getPost().laminas[2].imagen,undefined);
- $('foto-laminas').children[2].onclick();await pegar();assert.match($('notice').textContent,/Marca al menos una/);
- modo('todas');$('foto-usadas').children[2].onclick();assert.equal(mapa(),'333333');assert.ok(w.__test.getPost().laminas.every(l=>!l.imagen));
+ varias();$('marcar-todas').click();ir(5);assert.equal($('varias-fotos').open,false);
+ varias();$('marcar-todas').click();$('aplicar-foto').click();assert.equal(mapa(),'333333');assert.ok(w.__test.getPost().laminas.every(l=>!l.imagen));
 }],
 ['cada recorte se mueve con su lámina y se puede restablecer sin tocar la copia',async()=>{
  const {File}=require('node:buffer'),{w}=setup(),d=w.document,$=id=>d.getElementById(id),laminas=()=>w.__test.getPost().laminas;
  w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
  Object.defineProperty($('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});
  await $('imagen').onchange();
+ $('marcar-todas').click();$('aplicar-foto').click();
  for(const [k,v] of [['zoom',200],['encuadre',40],['vertical',25],['oscurecer',60]]){$(k).value=v;$(k).oninput()}
  const original={...laminas()[0].recorte};
  assert.deepEqual(original,{zoom:200,x:40,y:25,sombra:60});
@@ -422,6 +438,39 @@ const CASOS=[
  liberar({error:{message:'sin conexión'}});await subida;
  assert.equal($('progreso').hidden,true);assert.equal($('guardar-post').disabled,false);
 }],
+['las flechas del contador recorren láminas completas sin reordenar ni editar el borrador',async()=>{
+ const {w}=setup(),d=w.document,$=id=>d.getElementById(id);
+ const laminas=['gancho','dato','pregunta'].map((tipo,i)=>({
+  tipo,titulo:'Título '+i,cuerpo:'Texto '+i,fuente:'Fuente '+i,alt:'Descripción '+i,
+  recorte:{zoom:120+i*10,x:i*20,y:50,sombra:20}
+ }));
+ w.__test.setPost({...w.__test.getPost(),laminas});
+ await $('guardar-post').onclick();
+ const antes=JSON.stringify(w.__test.getPost());
+ function comprobar(i){
+  const l=laminas[i];
+  assert.equal($('contador').textContent,(i+1)+' / 3');
+  assert.equal($('vista-titulo').textContent,l.titulo);
+  assert.equal($('vista-cuerpo').textContent,l.cuerpo);
+  assert.equal($('preview').dataset.tipo,l.tipo);
+  assert.equal(d.querySelector('.slide-photo').style.backgroundPosition,l.recorte.x+'% 50%');
+  for(const k of ['titulo','cuerpo','fuente','alt'])assert.equal($(k).value,l[k]);
+  assert.equal($('tira').children[i].getAttribute('aria-pressed'),'true');
+  assert.equal($('mover-izq').disabled,i===0);
+  assert.equal($('mover-der').disabled,i===2);
+  assert.equal($('estado-post').textContent,'Borrador guardado');
+  assert.equal(JSON.stringify(w.__test.getPost()),antes);
+ }
+ comprobar(0);
+ $('mover-der').click();comprobar(1);
+ $('mover-der').click();comprobar(2);
+ $('mover-izq').click();comprobar(1);
+ $('mover-izq').click();comprobar(0);
+ $('posicion-lamina').value='2';$('posicion-lamina').onchange();
+ assert.equal(w.__test.getPost().laminas[2].titulo,'Título 0');
+ assert.equal($('contador').textContent,'3 / 3');
+ assert.equal($('estado-post').textContent,'Cambios sin guardar');
+}],
 ['las flechas del teclado cambian de lámina salvo al escribir',()=>{
  const {w}=setup(),d=w.document;d.getElementById('app').hidden=false;d.getElementById('editor').hidden=false;const tecla=(el,key)=>el.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
  tecla(d.body,'ArrowRight');assert.equal(d.getElementById('contador').textContent,'2 / 6');tecla(d.getElementById('titulo'),'ArrowRight');assert.equal(d.getElementById('contador').textContent,'2 / 6');tecla(d.body,'ArrowLeft');assert.equal(d.getElementById('contador').textContent,'1 / 6');
@@ -430,9 +479,9 @@ const CASOS=[
  const {File}=require('node:buffer'),{w}=setup(),d=w.document;
  w.__test.setPost({...w.__test.getPost(),imagen_privada:null});
  Object.defineProperty(d.getElementById('imagen'),'files',{value:[new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'f.png',{type:'image/png'})],configurable:true});
- await d.getElementById('imagen').onchange();assert.ok(w.__test.getPost().imagen_privada);
- const r=()=>JSON.parse(w.localStorage.getItem('nucleo-sala-respaldo')).post;assert.equal(r().imagen_privada,null);
- await d.getElementById('guardar-post').onclick();d.getElementById('credito').oninput();assert.match(r().imagen_privada,/^fondos/);
+ await d.getElementById('imagen').onchange();assert.ok(w.__test.getPost().laminas[0].imagen);
+ const r=()=>JSON.parse(w.localStorage.getItem('nucleo-sala-respaldo')).post;assert.equal(r().laminas[0].imagen,undefined);
+ await d.getElementById('guardar-post').onclick();d.getElementById('credito').oninput();assert.match(r().laminas[0].imagen,/^fondos/);
 }],
 ['una nota publicada se corrige con el mismo botón y el sitio se comprueba',async()=>{
  const {w,db,calls}=setup(),d=w.document,$=id=>d.getElementById(id);let enLinea=true;publicaBien(w,db,calls,()=>enLinea);

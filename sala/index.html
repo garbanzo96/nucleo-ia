@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Sala de redacción · Núcleo IA</title><link rel="icon" href="../assets/icono-48.png"><link rel="stylesheet" href="../base.css?v=9"><link rel="stylesheet" href="sala.css?v=20261228a"></head><body>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Sala de redacción · Núcleo IA</title><link rel="icon" href="../assets/icono-48.png"><link rel="stylesheet" href="../base.css?v=9"><link rel="stylesheet" href="sala.css?v=20261228c"></head><body>
 <div id="login" class="acceso" hidden><div class="acceso-caja"><img src="../assets/logo.svg" alt="Núcleo IA" class="logo"><h1>Sala de redacción</h1><p>Un espacio para investigar, escribir y revisar antes de publicar.</p><form id="login-form"><label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label><details><summary>Configuración de conexión</summary><p>Estos datos se obtienen al configurar la sala. La clave pública no es la contraseña.</p><label>URL de Supabase<input name="url" type="url" placeholder="https://proyecto.supabase.co" required></label><label>Clave pública anon<input name="anon" required autocomplete="off"></label><label>Correo fijo de la sala<input name="email" type="email" required autocomplete="username"></label></details><button type="submit" class="primary">Entrar</button><p id="login-error" role="alert"></p></form></div></div>
 <p id="entrando" class="acceso" role="status">Abriendo la sala…</p>
 <div id="app" hidden><header class="top"><img src="../assets/logo.svg" alt="Núcleo IA" class="logo"><span>Sala de redacción</span><div id="progreso" hidden>
@@ -45,7 +45,13 @@
 <div class="editor-grid">
 <div class="vista-fija">
 <div id="tira" class="minis" role="group" aria-label="Elegir o reordenar láminas"></div>
-<div class="toolbar"><strong id="contador">1 / 1</strong><button id="duplicar">Duplicar</button><button id="mover-izq" aria-label="Mover lámina a la izquierda" title="Mover a la izquierda">←</button><button id="mover-der" aria-label="Mover lámina a la derecha" title="Mover a la derecha">→</button><button id="eliminar">Quitar</button><button id="agregar">+ Añadir</button></div><div class="marco"><div id="preview-wrap" class="preview-wrap" role="group" aria-label="Vista previa de la lámina" aria-describedby="guia-foto"><div id="preview" class="slide"><div class="slide-photo"></div><div class="slide-veil"></div><div class="slide-top"></div><div class="slide-bottom"></div><div class="slide-dots"></div><div class="slide-content"><div id="vista-rotulo" class="slide-label"></div><div><h2 id="vista-titulo"></h2><p id="vista-cuerpo"></p></div><footer><img src="../assets/logo.svg" alt=""><span id="vista-fuente" class="slide-source"></span><span id="vista-numero"></span></footer></div></div></div><button type="button" id="anterior" class="flecha" aria-label="Lámina anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="siguiente" class="flecha" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="toolbar">
+<div class="nav-laminas" role="group" aria-label="Recorrer láminas">
+  <button type="button" id="mover-izq" aria-label="Lámina anterior" title="Lámina anterior">←</button>
+  <strong id="contador" aria-live="polite">1 / 1</strong>
+  <button type="button" id="mover-der" aria-label="Lámina siguiente" title="Lámina siguiente">→</button>
+</div>
+<button id="duplicar">Duplicar</button><button id="eliminar">Quitar</button><button id="agregar">+ Añadir</button></div><div class="marco"><div id="preview-wrap" class="preview-wrap" role="group" aria-label="Vista previa de la lámina" aria-describedby="guia-foto"><div id="preview" class="slide"><div class="slide-photo"></div><div class="slide-veil"></div><div class="slide-top"></div><div class="slide-bottom"></div><div class="slide-dots"></div><div class="slide-content"><div id="vista-rotulo" class="slide-label"></div><div><h2 id="vista-titulo"></h2><p id="vista-cuerpo"></p></div><footer><img src="../assets/logo.svg" alt=""><span id="vista-fuente" class="slide-source"></span><span id="vista-numero"></span></footer></div></div></div><button type="button" id="anterior" class="flecha" aria-label="Lámina anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="siguiente" class="flecha" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div id="zoom-movil" hidden><label>Zoom <input type="range" id="zoom-rapido" min="100" max="400"><output id="valor-rapido"></output></label></div>
 <p id="guia-foto" class="hint"></p>
 <p id="desborde" role="status" hidden>El texto no cabe en esta lámina. Acórtalo antes de descargar.</p>
@@ -58,12 +64,22 @@
 <div class="campos" id="panel-texto">
 <label>Título (opcional, salvo en la lámina 1)<input id="titulo" maxlength="240"></label>
 <label>Texto<textarea id="cuerpo" rows="5"></textarea></label>
-<details><summary>Más opciones de la lámina</summary><label>Tipo de lámina<select id="tipo-lamina"></select></label><label>Fuente corta (sale solo en la última lámina, en chico)<input id="fuente"></label><label>Descripción para lectores de pantalla (si la dejas vacía, se usa el texto)<textarea id="alt" rows="2"></textarea></label></details>
+<details><summary>Más opciones de la lámina</summary><label>Mover a la posición<select id="posicion-lamina"></select></label><label>Tipo de lámina<select id="tipo-lamina"></select></label><label>Fuente corta (sale solo en la última lámina, en chico)<input id="fuente"></label><label>Descripción para lectores de pantalla (si la dejas vacía, se usa el texto)<textarea id="alt" rows="2"></textarea></label></details>
 <details><summary>Reescribir con IA</summary><label>Ganchos propuestos<select id="ganchos"><option value="">Elige un gancho</option></select></label><label>Indicación para reescribir<input id="instrucciones" maxlength="2000" placeholder="Por ejemplo: explica el dato con palabras más simples"></label><div class="actions"><button id="reescribir-lamina">Reescribir lámina</button><button id="reescribir-gancho">Reescribir gancho</button></div></details>
 </div>
 <div class="campos" id="panel-foto" hidden>
+<div class="nav-foto"><button type="button" id="foto-anterior" aria-label="Lámina anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><strong id="foto-contador"></strong><button type="button" id="foto-siguiente" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="biblioteca-fotos">
+  <div class="acciones-foto"><strong id="foto-actual"></strong><button type="button" class="quiet" id="quitar-imagen">Quitar foto</button></div>
+  <div class="bandeja">
+    <button type="button" id="zona-imagen" class="zona-imagen" title="Elegir fotos o soltarlas aquí"><span aria-hidden="true">+</span>Subir</button>
+    <input id="imagen" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
+    <div id="foto-usadas" class="minis fotos" role="group" aria-labelledby="foto-actual"></div>
+  </div>
+  <p id="ayuda-fotos" class="hint"></p>
+</div>
 <div id="ajustes-foto" hidden>
-  <div class="acciones-foto"><strong id="estado-recorte"></strong><button id="restablecer" class="quiet">Restablecer</button></div>
+  <div class="acciones-foto"><strong>Recorte</strong><button id="restablecer" class="quiet">Restablecer</button></div>
   <label class="zoom-escritorio">Zoom <output id="valor-zoom"></output><input id="zoom" type="range" min="100" max="400"></label>
   <div class="pareja">
     <label>Horizontal <output id="valor-encuadre"></output><input id="encuadre" type="range" min="0" max="100"></label>
@@ -72,14 +88,15 @@
   <label>Oscurecer <output id="valor-oscurecer"></output><input id="oscurecer" type="range" min="0" max="85"></label>
   <button id="automatico" class="quiet">Volver al diseño automático</button>
 </div>
-<label>Aplicar o quitar foto en<select id="imagen-destino"><option value="esta">Solo esta lámina</option><option value="adelante">De esta lámina en adelante</option><option value="todas">Todas las láminas</option><option value="elegir">Elegir láminas</option></select></label>
-<div><div class="nav-foto"><button type="button" id="foto-anterior" aria-label="Lámina anterior"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><strong id="foto-contador"></strong><button type="button" id="foto-siguiente" aria-label="Lámina siguiente"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="foto-laminas" class="minis" role="group" aria-label="Láminas que reciben la foto"></div><p class="hint">Marca los números para elegir varias láminas.</p></div><div id="foto-usadas-caja" hidden><span class="rotulo-fotos">Fotos de este borrador</span><div id="foto-usadas" class="minis fotos"></div><p class="hint">Toca una foto o arrástrala a una miniatura.</p></div>
-<button type="button" id="zona-imagen" class="zona-imagen"><strong>Elegir foto</strong> o soltar aquí<br><small>También puedes pegarla con ⌘V o Ctrl+V<br>JPG, PNG o WebP de hasta 8 MB</small></button>
-<input id="imagen" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-<button id="quitar-imagen" class="quiet" type="button">Quitar foto de la selección</button>
+<details id="varias-fotos">
+  <summary>Aplicar a varias láminas</summary>
+  <div class="actions"><button id="marcar-todas">Todas</button><button id="marcar-adelante">Desde aquí</button></div>
+  <div id="destinos-foto" role="group" aria-label="Láminas que se modificarán"></div>
+  <div class="actions"><button id="aplicar-foto" class="primary">Usar esta foto</button><button id="quitar-varias">Quitar fotos</button></div>
+</details>
 <label>Crédito de la foto<input id="credito" maxlength="500" placeholder="Senado de Chile; Reuters"></label>
 <details><summary>Ver ideas para la imagen</summary><label>Qué mostrar<input id="idea-mostrar" maxlength="1500"></label><label>Buscar en Google<input id="idea-busqueda" maxlength="1500"></label><p class="actions"><a id="buscar-google" href="#" target="_blank" rel="noopener noreferrer">Abrir Google Imágenes ↗</a></p><label>Prompt para generarla con IA<textarea id="idea-prompt_ia" rows="3" maxlength="1500"></textarea></label><p class="actions"><button type="button" id="copiar-prompt" class="quiet">Copiar prompt</button></p></details>
-<p class="hint">Al guardar el borrador se suben las fotos a un espacio privado. El recorte se guarda por lámina.</p>
+<p class="hint">Solo se guardan las fotos que uses en el borrador. Cada lámina conserva su propio recorte.</p>
 </div>
 </div></div></section>
 <section class="bloque" aria-labelledby="paso-texto"><h2 id="paso-texto">4. Texto para Instagram</h2>
@@ -102,4 +119,4 @@
 <section class="bloque" aria-labelledby="webinar-lista"><div class="heading"><h2 id="webinar-lista">Inscritos (<span id="inscritos-total">0</span>)</h2><div class="actions"><button id="inscritos-descargar">Descargar lista (CSV)</button></div></div>
 <div class="tabla"><table><thead><tr><th scope="col">Correo</th><th scope="col">Idioma</th><th scope="col">Inscripción</th><th scope="col">Confirmación</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead><tbody id="inscritos"></tbody></table><p id="inscritos-vacio" class="empty">Aún no hay inscritos.</p></div></section></section>
 <section id="configuracion" class="page" hidden><div class="heading"><div><h1>Configuración</h1><p>Prompts, fuentes y ajustes editoriales.</p></div></div><div class="panel-ia"><h2>Tu IA (opcional)</h2><p class="hint">La sala ya trae IA: usa la del Núcleo. Si quieres que tus borradores salgan con tu propia cuenta, pega aquí tu clave de API de Claude (console.anthropic.com), ChatGPT (platform.openai.com) o Gemini (aistudio.google.com). Queda solo en este navegador y no se guarda en la sala.</p><form id="form-clave"><label>Clave de API<input id="clave-ia" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…, sk-…, AIza… o AQ.…"></label><label class="check"><input id="recordar-clave" type="checkbox"> Recordar en este equipo</label><div class="actions"><button type="submit">Conectar</button><button type="button" id="borrar-clave" class="quiet">Desconectar</button></div><p id="estado-clave" role="status"></p></form></div><div class="config-grid"><div><h2>Prompts</h2><label>Agente<select id="prompt-agente"></select></label><label>Versión<select id="prompt-version"></select></label><label>Contenido<textarea id="prompt-contenido" rows="12"></textarea></label><p class="hint">Guardar crea una versión nueva; las versiones anteriores se conservan.</p><div class="actions"><button id="prompt-guardar">Guardar nueva versión</button><button id="prompt-activar">Volver a esta versión</button></div><details><summary>Comparar con el prompt activo</summary><pre id="prompt-activo"></pre></details></div><div><h2>Ajustes</h2><label>Clave<select id="config-clave"></select></label><label>Valor JSON<textarea id="config-valor" rows="12"></textarea></label><button id="config-guardar">Guardar ajuste</button><h2>Fuentes del radar (<span id="fuentes-total">0</span>)</h2><ul id="fuentes" class="fuentes-ventana"></ul></div></div></section>
-</main></div></div><script src="conexion.js"></script><script type="module" src="sala.js?v=20261228a"></script></body></html>
+</main></div></div><script src="conexion.js"></script><script type="module" src="sala.js?v=20261228c"></script></body></html>

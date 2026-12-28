@@ -123,7 +123,9 @@ main {width: 100%; max-width: 1500px; padding: 36px clamp(20px, 3vw, 52px) 110px
 .toolbar button {padding: 6px 9px; font-size: 14px; min-height: 36px}
 .toolbar #agregar {color: #77ddf9}
 .toolbar #eliminar:hover {color: var(--error); border-color: var(--error)}
-#contador {margin-right: 8px; font: 16px var(--mono)}
+.nav-laminas {display: flex; align-items: center; gap: 6px}
+.nav-laminas button {min-width: 34px}
+#contador {font: 15px var(--mono); white-space: nowrap}
 .marco {position: relative; margin: 0 auto; padding: 0 48px; max-width: calc((100dvh - 392px) * .8 + 96px); min-width: min(100%, 316px)}
 /* Las flechas van fuera de #preview: no salen en la imagen exportada */
 .flecha {position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; translate: 0 -50%}
@@ -135,15 +137,21 @@ main {width: 100%; max-width: 1500px; padding: 36px clamp(20px, 3vw, 52px) 110px
 .minis button:hover {opacity: 1}
 .minis button:disabled {opacity: .35}
 .minis button[aria-pressed=true] {opacity: 1; border-color: var(--cian); box-shadow: inset 0 0 0 1px var(--cian)}
-.minis button.viendo::after {content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px; background: white}
-.minis.fotos button {width: 76px; opacity: 1}
-.minis + .hint {margin-top: 8px}
-.rotulo-fotos {display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700}
+.bandeja {display: flex; flex-wrap: wrap; gap: 8px; max-height: 200px; overflow-y: auto; padding: 4px; margin: -4px}
+.bandeja .minis {display: contents}
+.bandeja .fotos button,.bandeja .zona-imagen {width: 60px; height: 64px; padding: 0; font-size: 13px; opacity: 1}
+.bandeja .zona-imagen span {display: block; font-size: 22px; line-height: 1}
+.bandeja button:focus-visible {outline-offset: 0}
+.bandeja .fotos button[aria-pressed=true]::after {content: "✓"; position: absolute; bottom: 2px; right: 2px; width: 18px; line-height: 18px; border-radius: 50%; background: var(--cian); color: #000; text-shadow: none}
+.biblioteca-fotos #ayuda-fotos {margin-top: 10px; font-size: 13px}
+#destinos-foto {display: flex; gap: 12px; flex-wrap: wrap}
+#destinos-foto label {display: flex; align-items: center; gap: 6px; min-height: 34px; cursor: pointer}
+#varias-fotos button {font-size: 14px; padding: 6px 10px; min-height: 36px}
 .nav-foto {display: none; align-items: center; gap: 12px; margin-bottom: 12px}
 .nav-foto button {display: grid; place-items: center; width: 48px; padding: 0}
 .zona-imagen {padding: 16px; border: 1px dashed var(--borde-control); border-radius: var(--radio); color: var(--gris); text-align: center; cursor: pointer}
 .zona-imagen.soltar,.preview-wrap.soltar,.minis button.soltar {outline: 3px solid var(--cian); outline-offset: -4px; color: white}
-.zona-imagen small {font-size: 14px}
+
 .check {display: flex; gap: 12px; align-items: center; min-height: var(--control); font-size: 16px; font-weight: 400}
 .boton-ir {display: inline-flex; align-items: center; min-height: var(--control); padding: 8px 14px; border-radius: var(--radio); background: var(--cian); color: #000; font-weight: 700; text-decoration: none}
 .publicar-caja {display: grid; gap: 16px; max-width: 760px; padding: 28px; border: 1px solid var(--borde); border-radius: var(--radio-caja); background: var(--panel)}
@@ -197,7 +205,7 @@ progress:indeterminate::-webkit-progress-bar {background: transparent}
 .inspector .campos details + details {border-top: 0; margin-top: -14px}
 .acciones-foto {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px}
 .acciones-foto button,#automatico {font-size: 14px; min-height: 36px; padding: 6px 8px}
-#ajustes-foto {border-bottom: 1px solid var(--linea); padding-bottom: 14px}
+#ajustes-foto {border-top: 1px solid var(--linea); padding-top: 12px}
 #ajustes-foto .pareja {grid-template-columns: repeat(2,minmax(0,1fr))}
 #ajustes-foto label {font-size: 14px; color: var(--lectura); font-weight: 400}
 #ajustes-foto output {float: right; color: white; font: 14px/1.5 var(--mono)}
@@ -293,7 +301,8 @@ progress:indeterminate::-webkit-progress-bar {background: transparent}
   #radar-tipo {flex: 1; min-width: 0}
   .vistas button {font-size: 14px}
   #editor .toolbar button {font-size: 13px; padding-inline: 5px}
-  #contador {font-size: 14px; margin-right: 0}
+  #contador {font-size: 13px}
+  .nav-laminas {gap: 4px}
   .top-right {gap: 8px; font-size: 14px}
   .top-right button {padding-inline: 10px}
   #editor > .heading .actions {padding-inline: 10px}

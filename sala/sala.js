@@ -3,7 +3,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = s => { try { const u = new URL(s); return ['http:', 'https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
 let db, usuario='', candidatos=[], historias=[], temaActual=null, papers=[], prompts=[], config=[], posts=[], inscritos=[], post, current=0, candidateId=null;
 // Fotos del borrador abierto: ruta privada → {url, vertical, file pendiente de subir}. La general va en post.imagen_privada; la propia, en lamina.imagen.
-const fotos=new Map();let modoFoto='',marcadas=new Set();
+const fotos=new Map();
 let imageSelection=0, imageValidation=false;
 let dirty=true, busy=false, avisoWeb=''; // avisoWeb: avance o error de la publicación, junto al botón
 const blankSlide = () => ({tipo:'contexto',titulo:'', cuerpo:'', fuente:'', alt:''});
@@ -302,7 +302,6 @@ function mostrarAjustes() {
     : 'Arrastra la foto o usa las flechas para encuadrar esta lámina.';
   $('zoom-rapido').value = r.zoom;
   $('valor-rapido').textContent = r.zoom+'%';
-  $('estado-recorte').textContent = 'Recorte de la lámina '+(current+1);
   $('automatico').hidden = !manual;
   for (const [id,k] of Object.entries(controlesFoto)) {
     $(id).value = Math.round(r[k]);
@@ -399,7 +398,7 @@ function pintarFoto() {
 function updatePreview(){const slide=post.laminas[current],n=post.laminas.length; const tipo=ROTULOS[slide.tipo]?slide.tipo:(current===0?'gancho':'contexto');$('preview').dataset.tipo=tipo;
  const tipoFoto=pintarFoto();mostrarAjustes();
  $('preview').classList.toggle('sin-titulo',!slide.titulo.trim());$('preview').classList.toggle('largo',(slide.titulo+' '+slide.cuerpo).split(/\s+/).length>45);$('vista-rotulo').textContent=tipo==='gancho'?'':ROTULOS[tipo];$('vista-titulo').textContent=slide.titulo;$('vista-cuerpo').textContent=slide.cuerpo;$('vista-fuente').textContent=current===n-1?creditos():'';$('vista-numero').textContent=`${String(current+1).padStart(2,'0')} / ${String(post.laminas.length).padStart(2,'0')}`;$('contador').textContent=`${current+1} / ${post.laminas.length}`;
- $('anterior').hidden=current===0;$('siguiente').hidden=current===n-1;$('foto-contador').textContent=$('contador').textContent;renderFotos(); const w=$('preview-wrap').clientWidth; $('preview-wrap').style.height=`${w*1.25}px`;$('preview').style.transform=`scale(${w/1080})`;ajustarTexto();
+ syncNavegacion();renderFotos(); const w=$('preview-wrap').clientWidth; $('preview-wrap').style.height=`${w*1.25}px`;$('preview').style.transform=`scale(${w/1080})`;ajustarTexto();
  // La sombra parte 300 px sobre el texto: con poco texto se ve más foto y con mucho se sigue leyendo.
  const sombra=$('preview').querySelector('.slide-bottom'),y=(partes()[0].getBoundingClientRect().top-$('preview').getBoundingClientRect().top)*1080/w;sombra.style.top=tipoFoto==='interior'&&w?Math.max(0,Math.round(y-300))+'px':'';}
 // Achica el texto lo justo para que no choque con el pie; si aun así no cabe, se avisa al preparar.
@@ -442,17 +441,42 @@ async function imagenValida(file){
  if(!ok)throw Error('El contenido no corresponde al formato de imagen indicado.');
  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();return {url,ext,ancho:img.naturalWidth,alto:img.naturalHeight}}catch{URL.revokeObjectURL(url);throw Error('La imagen no se pudo abrir.')}
 }
-$('imagen').onchange=()=>usarImagen($('imagen').files[0]);
-// Imagen desde el archivo, pegada (Cmd+V con una imagen copiada, por ejemplo desde Google Imágenes) o arrastrada al editor.
-async function usarImagen(file,indices=elegidas()){if(!file)return;if(busy){notify('Espera a que termine lo que está en curso y pega la foto de nuevo.');return}const selection=++imageSelection,destino=indices.map(i=>post.laminas[i]);if(!destino.length){notify('Marca al menos una lámina para la foto.');$('imagen').value='';return}imageValidation=true;syncControls();try{const {url,ext,ancho,alto}=await imagenValida(file);if(selection!==imageSelection){URL.revokeObjectURL(url);return}const ruta=`fondos/${crypto.randomUUID()}.${ext}`;fotos.set(ruta,{url,vertical:ancho/alto<1.2,ancho,alto,file});$('imagen').value='';ponerFoto(ruta,destino);if(ancho&&ancho<1200)notify(`La foto mide ${ancho} px de ancho y se puede ver borrosa. Si puedes, usa una de 1.600 px o más.`)}catch(err){if(selection===imageSelection){$('imagen').value='';notify(err.message)}}finally{if(selection===imageSelection){imageValidation=false;syncControls()}}}
+$('imagen').onchange=()=>usarImagenes([...$('imagen').files]);
+// Una carga cambia solo la lámina de destino. Las demás fotos quedan disponibles
+// en la bandeja para asignarlas sin reemplazar las láminas vecinas.
+async function usarImagenes(archivos){
+ if(!archivos.length)return;
+ if(busy){notify('Espera a que termine la tarea en curso.');return}
+ const selection=++imageSelection, destino=post.laminas[current];
+ const nuevas=new Map();
+ imageValidation=true;
+ syncControls();
+ try{
+  for(const file of archivos){
+   const {url,ext,ancho,alto}=await imagenValida(file);
+   if(selection!==imageSelection){URL.revokeObjectURL(url);return}
+   const ruta=`fondos/${crypto.randomUUID()}.${ext}`;
+   nuevas.set(ruta,{url,vertical:ancho/alto<1.2,ancho,alto,file});
+  }
+  for(const [ruta,foto] of nuevas)fotos.set(ruta,foto);
+  const [ruta,primera]=nuevas.entries().next().value;
+  ponerFoto(ruta,[destino]);
+  if(nuevas.size>1)notify('Se aplicó la primera foto. Puedes elegir las demás en la bandeja.',true);
+  else if(primera.ancho&&primera.ancho<1200)notify(`La foto mide ${primera.ancho} px de ancho y se puede ver borrosa. Si puedes, usa una de 1.600 px o más.`,true);
+ }catch(err){if(selection===imageSelection)notify(err.message)}
+ finally{
+  for(const [ruta,foto] of nuevas)if(!fotos.has(ruta))URL.revokeObjectURL(foto.url);
+  if(selection===imageSelection){$('imagen').value='';imageValidation=false;syncControls()}
+ }
+}
 const imagenDe=items=>[...(items||[])].map(x=>x.kind==='file'?x.getAsFile():x).find(f=>f&&/^image\/(jpeg|png|webp)$/.test(f.type));
-document.addEventListener('paste',e=>{if($('editor').hidden||['INPUT','TEXTAREA'].includes(e.target.tagName)&&!['range','file','checkbox'].includes(e.target.type))return;const f=imagenDe(e.clipboardData?.items);if(f){e.preventDefault();notify('Imagen pegada.');usarImagen(f)}});
+document.addEventListener('paste',e=>{if($('editor').hidden||['INPUT','TEXTAREA'].includes(e.target.tagName)&&!['range','file','checkbox'].includes(e.target.type))return;const f=imagenDe(e.clipboardData?.items);if(f){e.preventDefault();notify('Imagen pegada.');usarImagenes([f])}});
 $('zona-imagen').onclick = () => $('imagen').click();
 function moverLamina(desde,hasta) {
   if (busy || imageValidation || desde===hasta || !post.laminas[desde] || !post.laminas[hasta]) return;
   const [l] = post.laminas.splice(desde,1);
   post.laminas.splice(hasta,0,l);
-  modoFoto='';
+  cerrarDestinos();
   current=hasta;
   marcarCambio();
   fillEditor();
@@ -487,24 +511,19 @@ function receptor(z,indice) {
       return;
     }
     // Soltar sobre una miniatura o el lienzo siempre apunta a esa lámina.
-    const destino=indice!==undefined?[indice]:z===lienzo?[current]:elegidas();
-    if(!destino.length){notify('Marca al menos una lámina para la foto.');return}
     if(indice!==undefined)irA(indice);
-    if(datos?.ruta && fotos.has(datos.ruta))ponerFoto(datos.ruta,destino.map(i=>post.laminas[i]));
+    if(datos?.ruta && fotos.has(datos.ruta))ponerFoto(datos.ruta,[post.laminas[current]]);
     else {
-      const f=imagenDe(e.dataTransfer?.files);
-      if(f)usarImagen(f,destino);
+      const archivos=[...(e.dataTransfer?.files||[])];
+      if(archivos.length)usarImagenes(archivos);
       else notify('Suelta una imagen JPG, PNG o WebP.');
     }
   };
 }
 receptor(lienzo);
 receptor($('zona-imagen'));
-// Láminas que reciben la foto. Sin elección a mano: la primera foto va a todas y las siguientes solo a la lámina que se ve.
-const modoActual=()=>modoFoto||(!rutasFotos().length?'todas':'esta');
-function elegidas(){const m=modoActual();return post.laminas.map((_,i)=>i).filter(i=>m==='todas'||(m==='esta'?i===current:m==='adelante'?i>=current:marcadas.has(i)))}
 // ruta null quita la foto. Puesta en todas pasa a ser la general: también la reciben las láminas que se agreguen después.
-function ponerFoto(ruta,laminas){const todas=laminas.length===post.laminas.length,numeros=laminas.map(l=>post.laminas.indexOf(l)+1),anteriores=post.laminas.map((_,i)=>rutaDe(i));
+function ponerFoto(ruta,laminas){const todas=laminas.length>1&&laminas.length===post.laminas.length,numeros=laminas.map(l=>post.laminas.indexOf(l)+1),anteriores=post.laminas.map((_,i)=>rutaDe(i));
  if(todas){
   if(ruta!==post.imagen_privada){post.encuadre=50;post.oscurecimiento=20}
   post.imagen_privada=ruta;
@@ -519,9 +538,10 @@ function ponerFoto(ruta,laminas){const todas=laminas.length===post.laminas.lengt
   else if(ruta!==post.imagen_privada)l.imagen=ruta;
  }
  panel('panel-foto');
- modoFoto='';imageSelection++;imageValidation=false;marcarCambio();fillEditor();
+ cerrarDestinos();imageSelection++;imageValidation=false;$('imagen').value='';marcarCambio();fillEditor();
  notify(`${ruta?'Foto puesta en':'Foto quitada de'} ${todas&&numeros.length>1?'todas las láminas':numeros.length===1?'la lámina '+numeros[0]:'las láminas '+numeros.slice(0,-1).join(', ')+' y '+numeros.at(-1)}.`,true)}
-function renderFotos(){const sel=new Set(elegidas()),fondo=r=>fotos.has(r)?`url("${fotos.get(r).url}")`:'';$('imagen-destino').value=modoActual();
+function renderFotos(){
+ const fondo=r=>fotos.has(r)?`url("${fotos.get(r).url}")`:'';
  const lista=(caja,n)=>{while(caja.children.length>n)caja.lastChild.remove();while(caja.children.length<n){const b=document.createElement('button');b.type='button';b.disabled=busy;caja.append(b)}return [...caja.children]};
  lista($('tira'),post.laminas.length).forEach((b,i)=>{
   const l=post.laminas[i], foto=fotoDe(i);
@@ -537,24 +557,88 @@ function renderFotos(){const sel=new Set(elegidas()),fondo=r=>fotos.has(r)?`url(
  const tira=$('tira'),activa=tira.children[current];
  if(activa.offsetLeft<tira.scrollLeft)tira.scrollLeft=activa.offsetLeft;
  else if(activa.offsetLeft+activa.offsetWidth>tira.scrollLeft+tira.clientWidth)tira.scrollLeft=activa.offsetLeft+activa.offsetWidth-tira.clientWidth;
- lista($('foto-laminas'),post.laminas.length).forEach((b,i)=>{b.textContent=i+1;b.style.backgroundImage=fondo(rutaDe(i));b.setAttribute('aria-pressed',sel.has(i));b.classList.toggle('viendo',i===current);b.setAttribute('aria-label',`Lámina ${i+1}${i===current?', la que estás viendo':''}${fotoDe(i)?', con foto':', sin foto'}`);b.onclick=()=>{marcadas=new Set(elegidas());marcadas.has(i)?marcadas.delete(i):marcadas.add(i);modoFoto='elegir';renderFotos()}});
- $('foto-usadas-caja').hidden=!fotos.size;const rutas=[...fotos.keys()];
- lista($('foto-usadas'),rutas.length).forEach((b,i)=>{b.style.backgroundImage=fondo(rutas[i]);origen(b,{ruta:rutas[i]});b.setAttribute('aria-pressed',rutas[i]===rutaDe(current));b.setAttribute('aria-label',`Poner la foto ${i+1} en las láminas marcadas`);b.onclick=()=>{const d=elegidas();if(d.length)ponerFoto(rutas[i],d.map(k=>post.laminas[k]));else notify('Marca al menos una lámina para la foto.')}})}
-$('imagen-destino').onchange=()=>{if($('imagen-destino').value==='elegir')marcadas=new Set(elegidas());modoFoto=$('imagen-destino').value;renderFotos()};
-$('quitar-imagen').onclick=()=>{const d=elegidas();if(d.length)ponerFoto(null,d.map(i=>post.laminas[i]));else notify('Marca al menos una lámina.')};
+ const rutas=[...fotos.keys()];
+ $('foto-actual').textContent='Foto de la lámina '+(current+1);
+ $('quitar-imagen').hidden=!rutaDe(current);
+ $('ayuda-fotos').textContent=rutas.length
+  ?'Elige una foto para esta lámina o arrástrala a otra miniatura.'
+  :'Sube, pega o arrastra fotos JPG, PNG o WebP de hasta 8 MB cada una.';
+ lista($('foto-usadas'),rutas.length).forEach((b,i)=>{
+  const ruta=rutas[i],foto=fotos.get(ruta);
+  b.style.backgroundImage=fondo(ruta);
+  origen(b,{ruta});
+  b.setAttribute('aria-pressed',ruta===rutaDe(current));
+  b.title=foto.file?.name||'Foto '+(i+1);
+  b.setAttribute('aria-label',`Usar foto ${i+1} en la lámina ${current+1}`);
+  b.onclick=()=>{if(ruta!==rutaDe(current))ponerFoto(ruta,[post.laminas[current]])};
+ });
+ $('varias-fotos').hidden=post.laminas.length<2;
+ actualizarDestinos();
+}
+$('quitar-imagen').onclick=()=>ponerFoto(null,[post.laminas[current]]);
+function cerrarDestinos(){
+ $('varias-fotos').open=false;
+ $('destinos-foto').replaceChildren();
+}
+function marcarDestinos(inicio){
+ const caja=$('destinos-foto');
+ caja.replaceChildren();
+ post.laminas.forEach((_,i)=>{
+  const label=document.createElement('label'), check=document.createElement('input');
+  check.type='checkbox';check.value=i;check.checked=i>=inicio;check.disabled=busy;
+  label.append(check,String(i+1));caja.append(label);
+ });
+ actualizarDestinos();
+}
+const destinos=()=>[...$('destinos-foto').querySelectorAll(':checked')].map(c=>post.laminas[Number(c.value)]);
+function actualizarDestinos(){
+ const seleccion=destinos();
+ $('aplicar-foto').disabled=busy||!fotoDe(current)||!seleccion.length;
+ $('quitar-varias').disabled=busy||!seleccion.some(l=>!l.sin_foto&&(l.imagen||post.imagen_privada));
+}
+$('varias-fotos').ontoggle=()=>{
+ if($('varias-fotos').open)marcarDestinos(post.laminas.length);
+};
+$('destinos-foto').onchange=actualizarDestinos;
+$('marcar-todas').onclick=()=>marcarDestinos(0);
+$('marcar-adelante').onclick=()=>marcarDestinos(current);
+$('aplicar-foto').onclick=()=>ponerFoto(rutaDe(current),destinos());
+$('quitar-varias').onclick=()=>ponerFoto(null,destinos());
 const llena=()=>{if(post.laminas.length<10)return false;notify('Instagram y la sala usan hasta 10 láminas.');return true};
-const irA=n=>{current=Math.min(post.laminas.length-1,Math.max(0,n));fillEditor()};
-for(const id of ['anterior','foto-anterior'])$(id).onclick=()=>irA(current-1);for(const id of ['siguiente','foto-siguiente'])$(id).onclick=()=>irA(current+1);
+const irA=n=>{cerrarDestinos();current=Math.min(post.laminas.length-1,Math.max(0,n));fillEditor()};
+// Todas las flechas de navegación cambian la selección, sin alterar el orden.
+const navegacion=[
+  {ids:['anterior','foto-anterior','mover-izq'],delta:-1},
+  {ids:['siguiente','foto-siguiente','mover-der'],delta:1}
+];
+for(const {ids,delta} of navegacion){
+  for(const id of ids)$(id).onclick=()=>irA(current+delta);
+}
+function syncNavegacion(){
+  const n=post.laminas.length;
+  for(const {ids,delta} of navegacion){
+    const extremo=current+delta<0||current+delta>=n;
+    for(const id of ids)$(id).disabled=busy||extremo;
+    $(ids[0]).hidden=extremo;
+  }
+  $('foto-contador').textContent=$('contador').textContent;
+  const posicion=$('posicion-lamina');
+  if(posicion.options.length!==n){
+    posicion.replaceChildren(...post.laminas.map((_,i)=>new Option(String(i+1),String(i))));
+  }
+  posicion.value=String(current);
+  posicion.disabled=busy||imageValidation||n===1;
+}
+$('posicion-lamina').onchange=()=>moverLamina(current,Number($('posicion-lamina').value));
 document.addEventListener('keydown',e=>{if(busy||arrastre||$('app').hidden||$('editor').hidden||e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest?.('input,textarea,select'))return;e.preventDefault();irA(current+(e.key==='ArrowLeft'?-1:1))});
-$('duplicar').onclick=()=>{if(llena())return;modoFoto='';post.laminas.splice(current+1,0,structuredClone(post.laminas[current]));current++;marcarCambio();fillEditor()};$('agregar').onclick=()=>{if(llena())return;modoFoto='';post.laminas.splice(current+1,0,blankSlide());current++;marcarCambio();fillEditor()};$('eliminar').onclick=()=>{if(post.laminas.length<2){notify('Debe quedar al menos una lámina.');return;}modoFoto='';post.laminas.splice(current,1);current=Math.min(current,post.laminas.length-1);marcarCambio();fillEditor()};
-for(const [id,delta] of [['mover-izq',-1],['mover-der',1]])$(id).onclick=()=>moverLamina(current,current+delta);
+$('duplicar').onclick=()=>{if(llena())return;cerrarDestinos();post.laminas.splice(current+1,0,structuredClone(post.laminas[current]));current++;marcarCambio();fillEditor()};$('agregar').onclick=()=>{if(llena())return;cerrarDestinos();post.laminas.splice(current+1,0,blankSlide());current++;marcarCambio();fillEditor()};$('eliminar').onclick=()=>{if(post.laminas.length<2){notify('Debe quedar al menos una lámina.');return;}cerrarDestinos();post.laminas.splice(current,1);current=Math.min(current,post.laminas.length-1);marcarCambio();fillEditor()};
 $('nuevo-post').onclick=()=>{if(dirty&&!confirm('Hay cambios sin guardar. ¿Crear un borrador nuevo?'))return;post=blankPost();candidateId=null;temaActual=null;alternas={base:'',urls:[]};respaldar(null);current=0;clearImage();dirty=true;renderHooks();fillEditor();syncControls();notify('Nuevo borrador local.');};
-function clearImage(){panel('panel-texto');avisoWeb='';modoFoto='';imageSelection++;imageValidation=false;for(const f of fotos.values())URL.revokeObjectURL(f.url);fotos.clear();$('imagen').value=''}
+function clearImage(){panel('panel-texto');avisoWeb='';cerrarDestinos();imageSelection++;imageValidation=false;for(const f of fotos.values())URL.revokeObjectURL(f.url);fotos.clear();$('imagen').value=''}
 // Respaldo en este navegador: si se cierra la pestaña o se cae la sesión, el borrador vuelve al entrar.
 const RESPALDO='nucleo-sala-respaldo';
 // Las fotos sin subir no caben en el respaldo: se guarda el borrador sin su referencia.
 const conTexto=(p=post)=>!!(p.nota?.titulo||p.nota?.bajada||p.nota?.cuerpo)||p.laminas.some(l=>l.titulo||l.cuerpo);
-function respaldar(p){const subida=r=>r&&!fotos.get(r)?.file?r:undefined;guardado.poner(RESPALDO,p&&conTexto(p)?{post:{...p,imagen_privada:subida(p.imagen_privada)??null,laminas:p.laminas.map(l=>({...l,imagen:subida(l.imagen)}))}}:null)}
+function respaldar(p){if(demo)return;const subida=r=>r&&!fotos.get(r)?.file?r:undefined;guardado.poner(RESPALDO,p&&conTexto(p)?{post:{...p,imagen_privada:subida(p.imagen_privada)??null,laminas:p.laminas.map(l=>({...l,imagen:subida(l.imagen)}))}}:null)}
 const rutasFotos=()=>[...new Set([post.imagen_privada,...post.laminas.map(l=>l.imagen)].filter(Boolean))];
 function normalizarPost(p){return {...blankPost(),...p,nota:{...blankNota(),...p.nota},checklist:p.checklist||{},laminas:(Array.isArray(p.laminas)&&p.laminas.length?p.laminas:[blankSlide()]).map(l=>({...l,titulo:l?.titulo||'',cuerpo:l?.cuerpo||'',fuente:l?.fuente||'',alt:l?.alt||''}))}}
 async function recuperarBorrador(){const r=guardado.leer(RESPALDO)?.post;if(!r||conTexto())return;post=normalizarPost(r);current=0;dirty=true;renderHooks();fillEditor();syncControls();notify('Recuperé el borrador que quedó sin guardar. Está en el Editor; si tenía fotos nuevas, cárgalas otra vez.');await cargarFotos().catch(err=>notify('Recuperé el borrador que quedó sin guardar, pero '+err.message))}
@@ -571,7 +655,8 @@ function syncControls(){
   $('guardar-post').disabled=ocupado||publicada||enCurso;$('publicar-web').disabled=ocupado||publicada||enCurso||!!falta.length;$('ver-nota').disabled=ocupado||publicada||enCurso||!!falta.length;$('descargar').disabled=ocupado;
   $('faltantes').textContent=publicada?'Esta nota ya está publicada. Si cambias algo, podrás publicar la corrección.':enCurso?'':falta.length?'Para publicar falta: '+falta.join('; ')+'.':'Todo listo para publicar.';$('faltantes').classList.toggle('listo',!falta.length);
   $('nota-foto-caja').hidden=!post.nota.foto;$('nota-correccion-caja').hidden=!post.publicado_en;$('redactar-nota').disabled=$('redactar').disabled=ocupado;
-  for(const id of ['duplicar','agregar','eliminar','mover-izq','mover-der','reescribir-lamina','reescribir-gancho'])$(id).disabled=ocupado;
+  syncNavegacion();
+  for(const id of ['duplicar','agregar','eliminar','reescribir-lamina','reescribir-gancho'])$(id).disabled=ocupado;
   $('publicar-web').textContent=post.publicado_en&&!publicada?'Publicar la corrección':'Publicar en la web';$('comprobar-web').hidden=!['publicado','publicando'].includes(post.estado);
   if(!publicada)$('estado-web').textContent=avisoWeb||(post.estado==='publicando'?'La publicación quedó a medias. Comprueba en el sitio para cerrarla; mientras tanto no se puede publicar otra nota.':post.publicado_en?'La nota sigue en el sitio como estaba. Los cambios se verán cuando publiques la corrección.':'');
   $('estado-post').textContent=(post.publicado_en&&post.estado!=='publicado'?'Corrección de una nota publicada · ':'')+(dirty?'Cambios sin guardar':post.estado==='publicado'?'Publicada':post.estado==='publicando'?'Publicación en curso o a medias':'Borrador guardado');
@@ -580,7 +665,7 @@ function setBusy(value,texto){
  if(value){tareaEditor=iniciarTarea(texto);notify('')}
  else{tareaEditor?.terminar();tareaEditor=null}
  $('editor').setAttribute('aria-busy',value);
- busy=value;for(const e of document.querySelectorAll('#editor button, #editor input, #editor textarea, #editor select'))e.disabled=value;mostrarAjustes();syncControls()}
+ busy=value;for(const e of document.querySelectorAll('#editor button, #editor input, #editor textarea, #editor select'))e.disabled=value;mostrarAjustes();actualizarDestinos();syncControls()}
 // La clave de IA del miembro vive solo en este navegador y viaja solo a las funciones que usan IA.
 const CLAVE='nucleo-sala-clave-ia', CON_IA=['redactar','reescribir','evaluar'];
 const claveIA=()=>{try{return sessionStorage.getItem(CLAVE)||localStorage.getItem(CLAVE)||''}catch{return ''}};
@@ -688,7 +773,7 @@ async function guardar(){
  respaldar(null);
 }
 $('guardar-post').onclick=async()=>{if(!db)return;if(imageValidation){notify('Espera a que termine la validación de la imagen.');return}setBusy(true,'Guardando el borrador…');try{await guardar();notify('Borrador guardado.',true)}catch(err){notify('No se pudo guardar: '+err.message)}finally{setBusy(false)}};
-$('redactar').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}if(post.laminas.some(l=>l.titulo||l.cuerpo||l.imagen||l.recorte)&&!confirm(`Esto reemplazará las láminas actuales${post.laminas.some(l=>l.imagen||l.recorte)?' y sus fotos y recortes propios':''}. ¿Continuar?`))return;setBusy(true,'Generando el carrusel…');notify('Suele tardar entre 1 y 2 minutos. Mantén abierta la pestaña.',true);try{const data=await invoke('redactar',{alternativas:post.fuente_primaria===alternas.base?alternas.urls:[],fuente_primaria:post.fuente_primaria,formato:post.formato,tipo_gancho:post.tipo_gancho,tema:temaActual});if(!Array.isArray(data?.borrador?.laminas))throw Error('El servidor no entregó láminas.');modoFoto='';post.laminas=normalizarPost(data.borrador).laminas;post.descripcion=data.borrador.descripcion||'';post.sugerencia_imagen=data.borrador.sugerencia_imagen;post.ganchos=data.borrador.ganchos||[];if(data.formato)post.formato=data.formato;if(data.tipo_gancho)post.tipo_gancho=data.tipo_gancho;usarFuente(data);current=0;marcarCambio();renderHooks();fillEditor();panel('panel-texto');$('paso-laminas').scrollIntoView?.();notify([data.advertencia||'Revisa cada afirmación y cifra en la fuente.',...(data.alertas||[])].join(' · '))}catch(err){notify('No se pudo redactar: '+err.message)}finally{setBusy(false)}};
+$('redactar').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}if(post.laminas.some(l=>l.titulo||l.cuerpo||l.imagen||l.recorte)&&!confirm(`Esto reemplazará las láminas actuales${post.laminas.some(l=>l.imagen||l.recorte)?' y sus fotos y recortes propios':''}. ¿Continuar?`))return;setBusy(true,'Generando el carrusel…');notify('Suele tardar entre 1 y 2 minutos. Mantén abierta la pestaña.',true);try{const data=await invoke('redactar',{alternativas:post.fuente_primaria===alternas.base?alternas.urls:[],fuente_primaria:post.fuente_primaria,formato:post.formato,tipo_gancho:post.tipo_gancho,tema:temaActual});if(!Array.isArray(data?.borrador?.laminas))throw Error('El servidor no entregó láminas.');cerrarDestinos();post.laminas=normalizarPost(data.borrador).laminas;post.descripcion=data.borrador.descripcion||'';post.sugerencia_imagen=data.borrador.sugerencia_imagen;post.ganchos=data.borrador.ganchos||[];if(data.formato)post.formato=data.formato;if(data.tipo_gancho)post.tipo_gancho=data.tipo_gancho;usarFuente(data);current=0;marcarCambio();renderHooks();fillEditor();panel('panel-texto');$('paso-laminas').scrollIntoView?.();notify([data.advertencia||'Revisa cada afirmación y cifra en la fuente.',...(data.alertas||[])].join(' · '))}catch(err){notify('No se pudo redactar: '+err.message)}finally{setBusy(false)}};
 // Si el medio bloquea la lectura, el servidor usa otra nota del mismo hecho: se cambia el enlace y se dice.
 function usarFuente(data){if(!data.fuente_primaria||data.fuente_primaria===post.fuente_primaria)return;post.fuente_primaria=alternas.base=data.fuente_primaria;data.alertas=[...(data.alertas||[]),'La fuente principal bloquea la lectura automática: se usó '+host(data.fuente_primaria)]}
 $('redactar-nota').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}
@@ -791,12 +876,27 @@ fillEditor();
 syncControls();
 
 // Vista local para revisar la interfaz sin cuentas, claves ni escrituras.
-if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('demo') === '1') {
+const demo=['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('demo') === '1';
+if (demo) {
   const noDisponible={message:'La demostración no guarda datos ni llama servicios.'};
   db={functions:{invoke:async()=>({error:noDisponible})},rpc:async()=>({error:noDisponible}),from:()=>({select:async()=>({data:[],error:noDisponible}),update:()=>({eq:async()=>({error:noDisponible})})}),auth:{signOut:async()=>{}}};
   usuario='Demostración local';candidatos=['Ejemplo ficticio: un estudio sobre IA y memoria en estudiantes secundarios','Ejemplo ficticio: el Senado discute un proyecto de ley de inteligencia artificial','Ejemplo ficticio: un chatbot inventa fallos judiciales en un juicio','Ejemplo ficticio: investigadores debaten si los modelos tienen agencia'].map((titulo,i)=>({id:'ejemplo'+i,titulo,resumen:'Este tema solo sirve para revisar la interfaz. Aquí iría la breve reseña de la nota que entrega el feed del medio.',url:'https://ejemplo.cl/nota'+i,estado:i===1?'guardado':'nuevo',creado_en:'2026-11-1'+i+'T10:00:00Z',puntaje:null}));historias=[{id:'h0',titulo:'Ejemplo ficticio: Chile firma acuerdo con una empresa de IA',resumen:'Reseña de ejemplo.',puntaje:8.4,cobertura:3,categoria:'chile_latam',estado:'nuevo',notas:[]}];
   config=[{clave:'formatos',valor:['noticia explicada','paper en simple']},{clave:'cuenta_instagram',valor:'@nucleo.ia_'},{clave:'webinar',valor:{fecha:'2027-03-18T22:00:00Z',enlace:'https://ejemplo.cl/reunion'}}];inscritos=['ana','bruno','carla'].map((n,i)=>({id:'i'+i,email:n+'@ejemplo.cl',idioma:i===2?'en':'es',creado_en:'2026-12-2'+i+'T15:00:00Z',confirmado_en:i===1?null:'2026-12-20T15:00:00Z'}));renderWebinars();prompts=[];posts=[];papers=[];
-  post=blankPost();post.fuente_primaria='https://ejemplo.cl/estudio';post.nota={...blankNota(),titulo:'Ejemplo ficticio: un estudio mide cómo usan la IA los estudiantes',bajada:'La bajada dice qué pasó y a quién le importa. Este texto solo sirve para revisar el editor.',cuerpo:'El primer párrafo da la noticia completa.\n\n## Qué midió el estudio\n\nCada sección empieza con un subtítulo corto.',fuentes:[{titulo:'Estudio de ejemplo',detalle:'Medio de ejemplo, 2026',url:'https://ejemplo.cl/estudio'}]};post.laminas=['gancho','hecho','dato','contexto','reflexion','pregunta'].map((tipo,i)=>({tipo,titulo:['¿Qué significa que una IA tome decisiones?','','1 de cada 3','','Una idea por lámina','¿Debería prohibirse o enseñarse?'][i],cuerpo:i?'Contenido ficticio para revisar la presentación de cada tipo de lámina en el carrusel.':'',fuente:'Fuente de ejemplo',alt:'Lámina de ejemplo'}));
+  post=blankPost();post.fuente_primaria='https://ejemplo.cl/estudio';post.nota={...blankNota(),titulo:'Ejemplo ficticio: un estudio mide cómo usan la IA los estudiantes',bajada:'La bajada dice qué pasó y a quién le importa. Este texto solo sirve para revisar el editor.',cuerpo:'El primer párrafo da la noticia completa.\n\n## Qué midió el estudio\n\nCada sección empieza con un subtítulo corto.',fuentes:[{titulo:'Estudio de ejemplo',detalle:'Medio de ejemplo, 2026',url:'https://ejemplo.cl/estudio'}]};
+  // Una foto distinta por lámina para probar navegación y reemplazos en la demo.
+  const equipoDemo=[
+    ['gabriel-salas','Gabriel Salas','Dirección ejecutiva'],
+    ['penelope-pereira','Penélope Pereira','Investigación en psicología'],
+    ['thomas-wachter','Thomas Wachter','Investigación en seguridad de la IA'],
+    ['annael-viveros','Annael Viveros','Investigación en metodología'],
+    ['rodrigo-jara','Rodrigo Jara','Investigación en regulación y datos personales'],
+    ['lucas-ramirez','Lucas Ramírez','Investigación en economía política']
+  ];
+  post.laminas=equipoDemo.map(([id,titulo,cuerpo])=>{
+    const imagen='demo/'+id;
+    fotos.set(imagen,{url:'../assets/equipo/'+id+'-480.jpg',ancho:480,alto:480,vertical:true});
+    return {tipo:'gancho',titulo,cuerpo,fuente:'Núcleo IA',alt:titulo,imagen};
+  });
   $('entrando').hidden=true;$('app').hidden=false;$('usuario').textContent=usuario;
   const banner=document.createElement('p');banner.textContent='Demostración local · datos ficticios · no guarda ni publica';banner.className='demo-banner';$('app').prepend(banner);
   renderRadar([]);renderLibrary();renderConfig(Array.from({length:30},(_,i)=>({id:'f'+i,nombre:'Fuente de ejemplo '+(i+1),peso:1,aceptados:0,descartados:0})));renderPosts();fillEditor();syncControls();

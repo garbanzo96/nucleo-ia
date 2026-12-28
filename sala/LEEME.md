@@ -13,11 +13,13 @@ python3 preview.py
 
 ## Editar un carrusel
 
-En el Editor, elige **3. Láminas** y abre **Foto y recorte**. El selector indica a qué láminas se aplicará una foto nueva. Si sueltas una imagen directamente sobre una miniatura o la vista previa, se aplica solo a esa lámina.
+En el Editor, elige **3. Láminas** y abre **Foto y recorte**. Toca una foto para cambiar solo la lámina que ves o arrástrala a otra miniatura. Si subes varias, se usa la primera y las demás quedan en la bandeja durante la sesión. Solo se guardan las imágenes asignadas al borrador.
+
+- Para repetir la foto actual, abre **Aplicar a varias láminas**, marca los destinos y pulsa **Usar esta foto**. También puedes quitar fotos en grupo.
 
 - Arrastra la foto dentro del marco. Aumenta el zoom si necesitas más espacio para moverla. Con el foco en la vista previa, las flechas desplazan la foto y Mayús aumenta el paso.
 - El zoom, la posición y el oscurecimiento se guardan por lámina. **Restablecer** centra la imagen al 100 %. **Volver al diseño automático** recupera la composición original, incluidas las panorámicas.
-- Arrastra las miniaturas para cambiar el orden o usa los botones de flecha junto a **Duplicar**. Los recortes manuales viajan con cada lámina.
+- Usa las flechas del contador para recorrer las láminas. Para cambiar el orden, arrastra las miniaturas o elige **Texto → Más opciones de la lámina → Mover a la posición**. Los recortes manuales viajan con cada lámina.
 - Guarda el borrador antes de salir. Las fotos nuevas aún sin subir quedan fuera del respaldo local.
 
 La cabecera muestra la operación en curso y el tiempo transcurrido. En el radar, la barra cuenta etapas completadas. Cada etapa puede tardar un tiempo distinto. Si recargas la sala, el seguimiento se reanuda para la investigación activa más reciente de los últimos 40 minutos.
