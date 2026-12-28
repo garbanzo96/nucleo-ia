@@ -122,8 +122,9 @@
       li.append(a);
       notas.querySelector('ul').append(li);
     }
-    notas.hidden = !items.length;
-  }).catch(() => {}); // Sin índice, la portada queda como estaba.
+    notas.querySelector('ul').hidden = !items.length;
+    notas.querySelector('.sin-notas').hidden = !!items.length;
+  }).catch(() => {}); // Sin índice, la sección queda sin titulares.
 
   // Cinta de puntos de la marca. El isotipo original queda como respaldo y es lo que se ve con movimiento reducido.
   const canvas = document.querySelector('.figura canvas');

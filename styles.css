@@ -89,6 +89,9 @@ canvas {width: 100%; height: 100%; position: absolute; inset: 0}
 .titulares p {margin-top: 12px; font-size: 17px}
 .titulares time {display: block; margin-top: 12px; color: var(--gris); font-size: 15px}
 
+.encabezado + p {margin-top: 24px}
+.sin-notas {color: var(--gris)}
+
 /* Desplegables y mensajes */
 article h3 {font-size: 18px}
 article p {font-size: 17px}
@@ -99,26 +102,27 @@ summary {padding-block: 12px; font-size: 16px}
 details p {margin-top: 12px}
 details strong {color: white}
 
-/* Nosotros */
-.lineas, .equipo {list-style: none}
-.proposito, .areas {display: grid; gap: 28px clamp(32px, 6vw, 80px); margin-top: 56px}
-.proposito {grid-template-columns: repeat(2, minmax(0, 1fr))}
+/* Nosotros: cada subtítulo va pegado a lo que nombra y separado del bloque anterior */
+.objetivos, .equipo {list-style: none}
+.subtitulo {margin-top: clamp(52px, 5vw, 72px); padding-top: 28px; border-top: 1px solid var(--borde); font-size: clamp(24px, 2.3vw, 30px); scroll-margin-top: 8px}
+.proposito, .objetivos, .areas {display: grid; gap: 28px clamp(24px, 4vw, 56px); margin-top: 24px}
+.proposito, .objetivos {grid-template-columns: repeat(2, minmax(0, 1fr))}
+.proposito {margin-top: 36px}
 .proposito h3 {color: var(--cian); font-size: 18px; letter-spacing: 0}
-.proposito p {color: white; font-size: clamp(21px, 2vw, 27px); line-height: 1.4; letter-spacing: -.01em}
-.lineas li {padding-block: 18px; border-top: 1px solid var(--borde); color: var(--lectura); line-height: 1.5; text-wrap: pretty}
-/* El rótulo de los objetivos se alinea con la primera línea de la lista */
-.proposito h3:has(+ .lineas) {padding-top: 20px}
-.lineas li:last-child {border-bottom: 1px solid var(--borde)}
-.areas {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(24px, 2.4vw, 32px); margin-top: clamp(56px, 6vw, 80px)}
-.areas p {font-size: 17px}
+.proposito p {color: white; font-size: clamp(20px, 1.8vw, 24px); line-height: 1.4; letter-spacing: -.01em}
+.objetivos {row-gap: 18px}
+.objetivos li {padding-left: 18px; border-left: 2px solid var(--cian); color: var(--lectura); line-height: 1.5; text-wrap: pretty}
+.areas {grid-template-columns: repeat(3, minmax(0, 1fr))}
+.areas h4, .equipo h4 {margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.02em}
+.areas p {margin-top: 8px; font-size: 17px}
 /* Equipo y contacto */
-.equipo {margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px clamp(24px, 2.4vw, 32px)}
-.equipo img {width: 152px; height: auto; border-radius: 50%; background: var(--panel); filter: grayscale(1); transition: filter .3s}
-.equipo h3 {margin-top: 24px}
-.equipo p {margin-top: 12px; font-size: 16px}
+.equipo {margin-top: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px clamp(20px, 2.2vw, 32px)}
+.equipo img {width: 112px; height: auto; border-radius: 50%; background: var(--panel); filter: grayscale(1); transition: filter .3s}
+.equipo h4 {margin-top: 18px}
+.equipo p {margin-top: 8px; font-size: 15px; line-height: 1.4}
 .equipo .rol {margin-top: 6px; color: white}
 .equipo .especialidad {color: var(--lectura)}
-.equipo .formacion {margin-top: 6px; color: var(--gris); font-size: 15px}
+.equipo .formacion {margin-top: 6px; color: var(--gris); font-size: 14px}
 .equipo a {display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); font-size: 15px; text-decoration: none}
 #contacto {padding-block: var(--espacio); border-block: 1px solid var(--borde); background: var(--panel); position: relative; overflow: clip}
 /* La trama aparece al llegar a la sección. Según el manual se mueven los puntos, nunca el texto. */
@@ -179,7 +183,7 @@ footer a {min-height: var(--control)}
   #menu {gap: 16px}
   .acciones {font-size: 15px}
   .boton {padding: 0 17px; gap: 12px}
-  .equipo {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .equipo {grid-template-columns: repeat(3, minmax(0, 1fr))}
   .columnas {gap: 32px}
 }
 @media (max-width: 800px) {
@@ -190,7 +194,7 @@ footer a {min-height: var(--control)}
   .barra .contacto {display: none}
   #menu {order: 1; width: 100%; gap: 0; flex-wrap: wrap}
   #menu a {width: 50%}
-  .columnas, .proposito, .areas, #webinars, .portada {grid-template-columns: minmax(0, 1fr)}
+  .columnas, .proposito, .objetivos, .areas, #webinars, .portada {grid-template-columns: minmax(0, 1fr)}
   .portada {padding-block: 28px 44px; gap: 24px}
   .intro {max-width: 540px}
   .portada h1 {font-size: clamp(32px, 10vw, 52px)}
@@ -202,7 +206,7 @@ footer a {min-height: var(--control)}
   .titulares {grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 40px 24px; margin-top: 32px}
   .indice .titulares li:first-child {padding-bottom: 40px}
   .columnas {gap: 28px}
-  .equipo {margin-top: 32px; gap: 48px 24px}
+  .equipo {grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 28px; gap: 40px 24px}
   footer {flex-wrap: wrap; gap: 4px 20px; padding-block: 34px}
   footer .marca {width: 100%}
   footer p {order: 1; width: 100%}
@@ -211,7 +215,7 @@ footer a {min-height: var(--control)}
   .equipo {grid-template-columns: minmax(0, 1fr); gap: 36px}
   .equipo li {display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 18px}
   .equipo img {width: 100%}
-  .equipo h3 {margin-top: 6px}
+  .equipo h4 {margin-top: 6px}
   .acciones {gap: 16px}
   #inscripcion {padding: 22px 18px}
   .ponente {align-items: start; gap: 14px}

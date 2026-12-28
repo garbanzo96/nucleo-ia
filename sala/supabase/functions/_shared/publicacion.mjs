@@ -36,7 +36,7 @@ export async function sha256(data){const hash=await crypto.subtle.digest('SHA-25
 export async function huellaPost(p){return sha256(new TextEncoder().encode(JSON.stringify({nota:p.nota,formato:p.formato,tipo_gancho:p.tipo_gancho,laminas:p.laminas,descripcion:p.descripcion,credito_imagen:p.credito_imagen,checklist:p.checklist,fuente_primaria:p.fuente_primaria,imagen_privada:p.imagen_privada,encuadre:p.encuadre,oscurecimiento:p.oscurecimiento})))}
 export function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 // Cabecera, pie y estilos de las notas: los mismos de la portada (index.html). Al subir la versión del CSS allá, súbela aquí.
-const VERSION=8;
+const VERSION=9;
 function pagina({titulo,descripcion,raiz,actual,cuerpo,ruta='',foto}){
   return `<!doctype html>
 <html lang="es-CL">
@@ -65,9 +65,9 @@ function pagina({titulo,descripcion,raiz,actual,cuerpo,ruta='',foto}){
   <div class="contenedor fila">
     <a class="marca" href="${raiz}"><img src="${raiz}assets/logotipo.png" alt="Núcleo IA" width="847" height="127"></a>
     <nav id="menu" aria-label="Principal">
+      <a href="${raiz}#webinars">Webinars</a>
       <a href="${raiz}#nosotros">Nosotros</a>
       <a href="${raiz}#equipo">Equipo</a>
-      <a href="${raiz}#webinars">Webinars</a>
       <a class="mobile-contact" href="${raiz}#contacto">Contacto</a>
     </nav>
     <div class="idiomas"><span aria-current="page">ES</span><a href="${raiz}en/" hreflang="en" lang="en" aria-label="English">EN</a></div>
