@@ -313,6 +313,14 @@ const CASOS=[
  db.from=t=>t==='papers'?{select(){return this},order(){return this},then(ok){return Promise.resolve({data:null,error:{message:'timeout'}}).then(ok)}}:from(t);
  await w.__test.load();assert.match(d.getElementById('candidatos').textContent,/Nota viva/);assert.match(d.getElementById('notice').textContent,/papers/);
 }],
+['al reabrir un borrador se carga su nota y guardarlo no la borra',async()=>{
+ const {w,db,calls}=setup(),d=w.document,from=db.from;await d.getElementById('guardar-post').onclick();
+ // Como la base real: solo entrega las columnas pedidas.
+ db.from=t=>{const q=from(t);if(t!=='posts')return q;let cols;const orden=q.then.bind(q);return Object.assign(q,{select(c){cols=c.split(',');return this},then(ok,fail){return orden(r=>({...r,data:r.data.map(p=>Object.fromEntries(cols.filter(c=>c in p).map(c=>[c,p[c]])))})).then(ok,fail)}})};
+ await w.__test.load();d.getElementById('post-lista').value='11111111-1111-4111-8111-111111111111';await d.getElementById('abrir-post').onclick();
+ assert.equal(d.getElementById('nota-titulo').value,'Título');assert.equal(d.querySelectorAll('#nota-fuentes [data-i]').length,1);
+ await d.getElementById('guardar-post').onclick();assert.equal(calls.filter(c=>c.name==='guardar_post').at(-1).body.nota.cuerpo,'Texto');
+}],
 ['un borrador sin guardar vuelve al entrar y se limpia al guardar',async()=>{
  const {w}=setup(),d=w.document;d.getElementById('titulo').value='Texto a medias';d.getElementById('titulo').dispatchEvent(new w.Event('input'));
  assert.match(w.localStorage.getItem('nucleo-sala-respaldo'),/Texto a medias/);
