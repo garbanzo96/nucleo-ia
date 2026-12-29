@@ -7,9 +7,18 @@ export function validarFondo(raw){
 // Foto propia de una lámina: mismas reglas que la general. sin_foto: no muestra ni la general.
 export function fondoLamina(l){
   if(l.sin_foto===true)return {sin_foto:true};
-  if(!l.imagen)return {};
+  // El recorte pertenece a la lámina, incluso cuando hereda la foto general.
+  const ajustes={};
+  if(l.recorte!==undefined){
+    const {x,y,zoom,sombra}=l.recorte??{};
+    if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||
+       !Number.isInteger(zoom)||zoom<100||zoom>400||
+       !Number.isInteger(sombra)||sombra<0||sombra>85)throw Error('Recorte de imagen inválido');
+    ajustes.recorte={x,y,zoom,sombra};
+  }
+  if(!l.imagen)return ajustes;
   const {imagen_privada,encuadre,oscurecimiento}=validarFondo({imagen_privada:l.imagen,encuadre:l.encuadre,oscurecimiento:l.oscurecimiento});
-  return {imagen:imagen_privada,encuadre,oscurecimiento};
+  return {imagen:imagen_privada,encuadre,oscurecimiento,...ajustes};
 }
 export function preservarFondo(raw,actual){
   const result={...raw};

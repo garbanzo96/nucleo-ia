@@ -303,8 +303,22 @@ def run(tipo, job_id=None, limite=0):
     db.update('trabajos',job_id,{'estado':'en_curso'})
     cerrar_colgados(db,job_id)
     try:
+        indexar = sala_api.activa() or bool(os.environ.get('GEMINI_FREE_TIER_CONFIRMED') == 'true' and os.environ.get('GEMINI_API_KEY'))
+        total_etapas = (3 if tipo in ('noticias', 'ambos') else 0) + int(tipo in ('academico', 'ambos')) + int(indexar)
+        etapa = 0
+
+        def informar(nombre):
+            nonlocal etapa
+            etapa += 1
+            # El detalle en curso se sustituye por el resumen al terminar.
+            try:
+                db.update('trabajos', job_id, {'detalle': f'Paso {etapa} de {total_etapas} · {nombre}'})
+            except Exception:
+                print('No se pudo informar el avance del radar.', file=sys.stderr)
+
         detalle=[]
         if tipo in ('noticias','ambos'):
+            informar('Consultando medios')
             catalog=json.loads(Path(__file__).with_name('fuentes.json').read_text())
             db.insert('fuentes',[{k:f.get(k) for k in ('id','nombre','url','feed','tipo')} for f in catalog],'id')
             fuentes=db.rows('fuentes'); vistos=db.rows('candidatos','url,fuente_primaria,titulo,resumen,estado,creado_en'); seen=[c['url'] for c in vistos]
@@ -316,9 +330,12 @@ def run(tipo, job_id=None, limite=0):
             count,total,failed=noticias(db,fuentes,seen,limite,desde,[c['fuente_primaria'] for c in vistos if c.get('fuente_primaria')])
             if total and failed==total: raise RuntimeError('No se pudo consultar ninguna fuente de noticias.')
             detalle.append(f'Noticias: {count} temas nuevos; {failed} de {total} fuentes no respondieron.')
+            informar('Traduciendo notas')
             detalle.append(traducir_notas(db))
+            informar('Agrupando historias')
             detalle.append(mesa_de_edicion(db))
         if tipo in ('academico','ambos'):
+            informar('Revisando estudios académicos')
             conf={r['clave']:r['valor'] for r in db.rows('config','clave,valor')}; queries=conf.get('consultas_academicas',[])
             if not isinstance(queries,list) or not all(isinstance(q,str) for q in queries): raise RuntimeError('Las consultas académicas no tienen un formato válido.')
             if limite: queries=queries[:limite]
@@ -328,7 +345,8 @@ def run(tipo, job_id=None, limite=0):
             count,total,failed=academicos(db,queries,expansion,ficha_modelo)
             if total and failed==total: raise RuntimeError('No se pudo consultar OpenAlex.')
             detalle.append(f'Académico: {count} papers nuevos ({len(expansion)} propuestos por autores, venues y temas guardados); {failed} de {total} consultas fallaron.')
-        if sala_api.activa() or (os.environ.get('GEMINI_FREE_TIER_CONFIRMED') == 'true' and os.environ.get('GEMINI_API_KEY')):
+        if indexar:
+            informar('Actualizando la búsqueda')
             detalle.append(f'Indexación semántica: {indexar_pendientes(db)} pendientes completados.')
         db.update('trabajos',job_id,{'estado':'completado','detalle':' '.join(detalle),'terminado_en':datetime.now(timezone.utc).isoformat()})
         return detalle

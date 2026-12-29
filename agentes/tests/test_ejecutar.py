@@ -47,6 +47,24 @@ class Ejecucion(unittest.TestCase):
         primera=Base(); primera.trabajos=[]  # sin corrida anterior no hay corte por fecha
         self.assertEqual(correr(primera),nuevas|{'antigua'})
 
+    def test_avance_del_radar_y_resumen_final(self):
+        class Base(DB):
+            def rows(self, *_): return []
+            def update(self, tabla, ident, valores): cambios.append(valores)
+        cambios = []
+        with patch('ejecutar.sala_api.activa', return_value=True), patch('ejecutar.sala_api.SalaApi', return_value=Base()), \
+             patch('ejecutar.noticias', return_value=(1, 2, 0)), patch('ejecutar.traducir_notas', return_value='Traducidas'), \
+             patch('ejecutar.mesa_de_edicion', return_value='Agrupadas'), patch('ejecutar.expansion_guardada', return_value=[]), \
+             patch('ejecutar.academicos', return_value=(2, 3, 0)), patch('ejecutar.indexar_pendientes', return_value=1):
+            resumen = run('ambos', 'yo')
+            self.assertEqual([paso['detalle'].split(' · ')[0] for paso in cambios[1:-1]],
+                             [f'Paso {i} de 5' for i in range(1, 6)])
+            self.assertEqual(cambios[-1]['detalle'], ' '.join(resumen))
+            self.assertEqual(cambios[-1]['estado'], 'completado')
+            cambios.clear()
+            run('academico', 'yo')
+            self.assertIn('Paso 1 de 2', cambios[1]['detalle'])
+
     def test_academico_deduplica_doi_y_no_acepta_enlaces_caidos(self):
         db=DB(); works=[{'titulo':'Nuevo','doi':'10.1/nuevo'},{'titulo':'Ya visto','doi':'10.1/visto'},{'titulo':'Caído','doi':'10.1/caido'},{'titulo':'sin doi','doi':None}]
         with patch('ejecutar.academico.buscar',return_value=works), patch('ejecutar.academico.buscar_semantic_scholar',return_value=works), patch('ejecutar.academico.buscar_crossref',return_value=[]), patch('ejecutar.academico.buscar_pubmed',return_value=[]), patch('ejecutar.academico.buscar_arxiv',return_value=[]), patch('ejecutar.radar.disponible',side_effect=lambda u:'caido' not in u), patch('ejecutar.academico.texto_europepmc',return_value=(None,None,None)), patch('ejecutar.academico.abstract_semantic_scholar',return_value=None):

@@ -1,21 +1,30 @@
 /* Sala de redacción. Los colores, tipografías y controles comunes están en ../base.css. */
-:root {--barra: 72px}
+:root {
+  --barra: 64px;
+  --fondo: #080f18;
+  --superficie: #101e2e;
+  --linea: #263c51;
+  --control: 44px;
+  --radio: 8px;
+  --radio-caja: 12px;
+}
 /* Lo que recibe el foco con el teclado no queda debajo de las barras fijas */
-html {scroll-padding: calc(var(--barra) + 96px) 0 24px}
-body {font-size: 16px; line-height: 1.5}
+html {scroll-padding: calc(var(--barra) + 132px) 0 24px}
+body {background: var(--fondo); font-size: 16px; line-height: 1.5}
 h1,h2,h3,p {margin: 0}
-h1 {font-size: clamp(34px, 3.4vw, 48px)}
-h2 {margin-bottom: 20px; font-size: 26px; letter-spacing: -.025em}
+h1 {font-size: clamp(30px, 3vw, 40px)}
+h2 {margin-bottom: 20px; font-size: 23px; letter-spacing: -.025em}
 h3 {font-size: 19px}
 p {color: var(--gris)}
 a {color: var(--cian); overflow-wrap: anywhere}
-button {min-height: var(--control); padding: 10px 16px; border: 1px solid var(--borde-control); border-radius: var(--radio); background: var(--panel); color: white}
-button:hover {border-color: var(--cian)}
+button {min-height: var(--control); padding: 8px 14px; border: 1px solid var(--borde-control); border-radius: var(--radio); background: var(--panel); color: white}
+button:hover:not(:disabled) {border-color: var(--cian); color: var(--cian)}
+button.primary:hover:not(:disabled) {color: #000}
 button:disabled {opacity: .5; cursor: not-allowed}
 .primary {background: var(--cian); border-color: var(--cian); color: #000}
 .quiet {background: transparent}
 label {display: block; font-size: 15px; font-weight: 700}
-input,select,textarea {font: 16px/1.5 var(--sans)}
+input,select,textarea {font: 16px/1.5 var(--sans); min-width: 0}
 input:not([type=checkbox]):not([type=range]),select,textarea {display: block; width: 100%; min-height: var(--control); padding: 10px 14px; border: 1px solid var(--borde-control); border-radius: var(--radio); background: var(--panel); color: white}
 /* Safari ignora el alto mínimo de los select nativos */
 select {appearance: none; padding-right: 40px; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a8b5c7' stroke-width='1.8'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") right 12px center/20px no-repeat; text-overflow: ellipsis}
@@ -29,32 +38,32 @@ summary {padding-block: 12px}
 pre {padding: 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); white-space: pre-wrap; overflow-wrap: anywhere}
 dt {margin-top: 10px; font-weight: 700}
 dd {margin: 0; color: var(--lectura)}
-.logo {display: block; width: 152px; height: auto}
+.logo {display: block; width: 136px; height: auto}
 .hint {color: var(--gris); font-size: 14px}
 .sr-only {position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0}
 .demo-banner {padding: 9px 20px; background: var(--activo); color: white; text-align: center; font-size: 14px}
 
 /* Estructura: la barra y las secciones quedan siempre a la vista */
-.top {position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 20px; min-height: var(--barra); padding: 0 32px; border-bottom: 1px solid var(--borde); background: #000}
+.top {position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 20px; min-height: var(--barra); padding: 0 24px; border-bottom: 1px solid var(--borde); background: var(--fondo)}
 .top > span {padding-left: 20px; border-left: 1px solid var(--borde)}
 .top-right {display: flex; align-items: center; gap: 20px; margin-left: auto; color: var(--gris)}
 .top-right a {display: inline-flex; align-items: center; min-height: var(--control); color: white}
-.layout {display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - var(--barra))}
+.layout {display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: calc(100vh - var(--barra))}
 nav {position: sticky; top: var(--barra); align-self: start; display: flex; flex-direction: column; gap: 4px; padding: 32px 16px}
-nav button {border-color: transparent; background: transparent; color: var(--gris); text-align: left}
-nav button.active {background: var(--activo); color: white; font-weight: 700}
-main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px; border-left: 1px solid var(--borde)}
+nav button {display: flex; align-items: center; gap: 12px; font-size: 15px; border-color: transparent; background: transparent; color: var(--gris); text-align: left}
+nav button.active {background: var(--activo); color: #77ddf9; font-weight: 700}
+main {width: 100%; max-width: 1500px; padding: 36px clamp(20px, 3vw, 52px) 110px; border-left: 1px solid var(--borde)}
 .heading {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px 40px; margin-bottom: 32px}
 .heading > div:first-child {flex: 1 1 320px}
-.heading p {max-width: 64ch; margin-top: 10px; font: 17px/1.55 var(--serif)}
-.heading .actions {flex: none}
+.heading p {max-width: 64ch; margin-top: 10px; font: 16px/1.5 var(--sans)}
+.heading .actions {max-width: 100%}
 .actions,.toolbar {display: flex; align-items: center; gap: 8px; flex-wrap: wrap}
 .actions select {width: auto; max-width: 100%}
-#notice:not(:empty) {position: fixed; left: 50%; bottom: 24px; z-index: 20; width: min(640px, 100% - 32px); padding: 14px 44px 14px 18px; border: 1px solid var(--cian); border-radius: var(--radio); background: var(--activo); color: white; translate: -50% 0; cursor: pointer}
+#notice:not(:empty) {position: fixed; left: 50%; bottom: 24px; z-index: 20; width: min(560px, 100% - 32px); max-height: 30dvh; overflow-y: auto; padding: 14px 44px 14px 18px; border: 1px solid var(--cian); border-radius: var(--radio); background: var(--activo); color: white; translate: -50% 0; cursor: pointer}
 #notice:not(:empty)::after {content: '×'; position: absolute; right: 16px; top: 9px; font-size: 22px; color: var(--gris)}
 
 /* Listas y fichas */
-.split {display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 40px}
+.split {display: grid; grid-template-columns: minmax(0, 2fr) minmax(216px, .85fr); gap: clamp(20px, 2.5vw, 40px)}
 /* minmax(0,…): sin él, la columna crece hasta la palabra más larga y la caja corta el texto */
 .list {display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere}
 .item,.empty,.panel-ia {padding: 20px; border: 1px solid var(--borde); border-radius: var(--radio-caja); background: var(--panel)}
@@ -79,9 +88,11 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 #resultados-biblioteca .fila {border: 1px solid var(--borde); border-radius: var(--radio-caja); overflow: hidden; background: var(--panel)}
 .fila > summary {display: flex; gap: 16px; align-items: baseline; padding: 14px 20px; list-style: none}
 .fila > summary::-webkit-details-marker {display: none}
+.fila > summary::before {content: ''; flex: none; width: 7px; height: 7px; border: solid var(--gris); border-width: 2px 2px 0 0; transform: translateY(-2px) rotate(45deg)}
+.fila[open] > summary::before {transform: translateY(-3px) rotate(135deg); border-color: var(--cian)}
 .fila > summary:hover,.fila[open] > summary {background: rgba(0,181,232,.07)}
 .fila > summary:focus-visible {outline-offset: -4px}
-.fila-titulo {flex: 1; min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.35}
+.fila-titulo {flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.45}
 .fila-meta {flex: none; max-width: 35%; color: var(--gris); font-size: 14px; text-align: right}
 .fila-meta b {color: var(--cian)}
 .fila-cuerpo {padding: 4px 20px 20px}
@@ -91,8 +102,9 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .etiqueta {display: inline-block; padding: 1px 9px; border: 1px solid var(--cian); border-radius: 99px; color: var(--cian); font-size: 13px; font-weight: 400; vertical-align: 2px}
 
 /* Editor: fuente, láminas, texto y publicación, en el orden en que se trabaja */
-#editor > .heading {position: sticky; top: var(--barra); z-index: 5; align-items: center; margin-top: -24px; margin-bottom: 8px; padding-block: 16px; background: #000}
-#editor > .heading h1 {font-size: 34px}
+#editor > .heading {position: sticky; top: var(--barra); z-index: 5; align-items: center; gap: 8px 16px; margin-top: -24px; margin-bottom: 22px; padding-block: 10px 0; border-bottom: 1px solid var(--linea); background: var(--fondo)}
+#editor > .heading h1 {font-size: 30px}
+#editor > .heading > div:first-child {flex: 1 1 auto}
 #estado-post {margin-right: 8px; color: var(--gris); font-size: 14px}
 .draft-picker {display: flex; gap: 12px; align-items: end; flex-wrap: wrap}
 .draft-picker label {flex: 1; min-width: min(100%, 260px)}
@@ -106,36 +118,47 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .campos details + h3, .campos h3 {margin-top: 14px}
 .pareja {display: grid; grid-template-columns: 1fr 1fr; gap: 18px}
 .lectura {max-width: 760px}
-.editor-grid {display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 440px); gap: 40px; align-items: start}
-.toolbar {margin-bottom: 14px}
-#contador {margin-right: 8px; font: 16px var(--mono)}
-.marco {position: relative; margin: 0 auto; padding: 0 60px; max-width: calc((100dvh - 290px) * .8 + 120px); min-width: min(100%, 320px)}
+.editor-grid {display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: clamp(18px, 2vw, 36px); align-items: start}
+.toolbar {justify-content: center; margin: 8px 0 12px; gap: 5px}
+.toolbar button {padding: 6px 9px; font-size: 14px; min-height: 36px}
+.toolbar #agregar {color: #77ddf9}
+.toolbar #eliminar:hover {color: var(--error); border-color: var(--error)}
+.nav-laminas {display: flex; align-items: center; gap: 6px}
+.nav-laminas button {min-width: 34px}
+#contador {font: 15px var(--mono); white-space: nowrap}
+.marco {position: relative; margin: 0 auto; padding: 0 48px; max-width: calc((100dvh - 392px) * .8 + 96px); min-width: min(100%, 316px)}
 /* Las flechas van fuera de #preview: no salen en la imagen exportada */
-.flecha {position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0; border-radius: 50%; translate: 0 -50%}
+.flecha {position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; translate: 0 -50%}
 #anterior {left: 0}
 #siguiente {right: 0}
-.vista-fija {position: sticky; top: calc(var(--barra) + 96px)}
+.vista-fija {position: sticky; top: calc(var(--barra) + 118px)}
 .minis {display: flex; flex-wrap: wrap; gap: 8px}
 .minis button {position: relative; width: 48px; height: 60px; min-height: 0; padding: 0; border: 2px solid var(--borde); background: var(--panel) center/cover; font: 700 15px var(--sans); text-shadow: 0 1px 3px #000, 0 0 8px #000; opacity: .75}
 .minis button:hover {opacity: 1}
 .minis button:disabled {opacity: .35}
 .minis button[aria-pressed=true] {opacity: 1; border-color: var(--cian); box-shadow: inset 0 0 0 1px var(--cian)}
-.minis button.viendo::after {content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px; background: white}
-.minis.fotos button {width: 76px; opacity: 1}
-.minis + .hint {margin-top: 8px}
-.rotulo-fotos {display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700}
+.bandeja {display: flex; flex-wrap: wrap; gap: 8px; max-height: 200px; overflow-y: auto; padding: 4px; margin: -4px}
+.bandeja .minis {display: contents}
+.bandeja .fotos button,.bandeja .zona-imagen {width: 60px; height: 64px; padding: 0; font-size: 13px; opacity: 1}
+.bandeja .zona-imagen span {display: block; font-size: 22px; line-height: 1}
+.bandeja button:focus-visible {outline-offset: 0}
+.bandeja .fotos button[aria-pressed=true]::after {content: "✓"; position: absolute; bottom: 2px; right: 2px; width: 18px; line-height: 18px; border-radius: 50%; background: var(--cian); color: #000; text-shadow: none}
+.biblioteca-fotos #ayuda-fotos {margin-top: 10px; font-size: 13px}
+#destinos-foto {display: flex; gap: 12px; flex-wrap: wrap}
+#destinos-foto label {display: flex; align-items: center; gap: 6px; min-height: 34px; cursor: pointer}
+#varias-fotos button {font-size: 14px; padding: 6px 10px; min-height: 36px}
 .nav-foto {display: none; align-items: center; gap: 12px; margin-bottom: 12px}
 .nav-foto button {display: grid; place-items: center; width: 48px; padding: 0}
-.zona-imagen {padding: 24px; border: 2px dashed var(--borde-control); border-radius: var(--radio); color: var(--gris); text-align: center; cursor: copy}
-.zona-imagen:focus,.zona-imagen.soltar,.preview-wrap.soltar {border-color: var(--cian); outline: none; color: white}
-.zona-imagen small {font-size: 14px}
+.zona-imagen {padding: 16px; border: 1px dashed var(--borde-control); border-radius: var(--radio); color: var(--gris); text-align: center; cursor: pointer}
+.zona-imagen.soltar,.preview-wrap.soltar,.minis button.soltar {outline: 3px solid var(--cian); outline-offset: -4px; color: white}
+
 .check {display: flex; gap: 12px; align-items: center; min-height: var(--control); font-size: 16px; font-weight: 400}
-.boton-ir {display: inline-flex; align-items: center; min-height: var(--control); padding: 10px 16px; border-radius: var(--radio); background: var(--cian); color: #000; font-weight: 700; text-decoration: none}
+.boton-ir {display: inline-flex; align-items: center; min-height: var(--control); padding: 8px 14px; border-radius: var(--radio); background: var(--cian); color: #000; font-weight: 700; text-decoration: none}
 .publicar-caja {display: grid; gap: 16px; max-width: 760px; padding: 28px; border: 1px solid var(--borde); border-radius: var(--radio-caja); background: var(--panel)}
 #faltantes {color: white; font-size: 17px}
 #faltantes.listo {color: var(--cian)}
 #radar-recorte {margin: -10px 0 16px}
-.vista-nota {display: block; width: 100%; height: 70vh; margin: 16px 0 24px; border: 1px solid var(--borde); border-radius: var(--radio-caja); background: #000}
+.vista-nota {display: block; width: 100%; height: 70vh; margin: 16px 0 24px; border: 1px solid var(--borde); border-radius: var(--radio-caja); background: var(--fondo)}
 
 /* Configuración */
 .config-grid {display: grid; grid-template-columns: 1fr 1fr; gap: 24px}
@@ -152,6 +175,62 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .fuentes-ventana li:last-child {border-bottom: 0}
 .fuentes-ventana li span {color: var(--gris)}
 
+/* La acción actual comparte la cabecera con la navegación. */
+#progreso {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 16px; width: min(30vw, 400px); margin: auto; font-size: 14px}
+#tiempo {font: 14px var(--mono); color: var(--lectura)}
+progress {grid-column: 1/-1; width: 100%; height: 5px; border: 0; border-radius: 5px; background: var(--linea); overflow: hidden; appearance: none; accent-color: var(--cian)}
+progress::-webkit-progress-bar {background: var(--linea)}
+progress::-webkit-progress-value {background: var(--cian)}
+progress::-moz-progress-bar {background: var(--cian)}
+progress:indeterminate {background: linear-gradient(90deg, var(--linea) 30%, var(--cian) 50%, var(--linea) 70%) 50% 0/250% 100%; animation: avance 1.6s infinite linear}
+progress:indeterminate::-webkit-progress-bar {background: transparent}
+@keyframes avance {from {background-position: 100% 0} to {background-position: 0 0}}
+#trabajos {gap: 0; border-left: 1px solid var(--linea); padding-left: 20px}
+#trabajos > * {border: 0; border-radius: 0; padding: 14px 0; background: transparent; font-size: 15px}
+#trabajos > :first-child {padding-top: 0}
+#trabajos > * + * {border-top: 1px solid var(--linea)}
+#trabajos .item p {margin: 3px 0; color: var(--lectura)}
+#nota-cuerpo {font: 18px/1.65 var(--serif)}
+#nota-titulo {font-size: 20px; font-weight: 700}
+.pasos {display: flex; flex: 1 0 100%; gap: 22px; overflow-x: auto; scrollbar-width: thin}
+.pasos a {flex: none; padding: 10px 0; border-bottom: 2px solid transparent; font-size: 15px; color: var(--gris); text-decoration: none}
+.pasos a:is(:hover,[aria-current]) {border-color: var(--cian); color: white}
+.pasos a:focus-visible {outline-offset: -3px}
+.inspector {min-width: 0; padding: 18px; border-radius: var(--radio-caja); border: 1px solid var(--linea); background: var(--superficie)}
+.inspector .vistas {margin-bottom: 18px; background: var(--fondo)}
+.inspector .vistas button {flex: 1; padding: 8px; font-size: 15px}
+.vistas button.activa:hover:not(:disabled) {color: black}
+.inspector .campos {gap: 14px}
+.inspector .campos > button {justify-self: stretch}
+.inspector .campos details + details {border-top: 0; margin-top: -14px}
+.acciones-foto {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px}
+#ajustes-foto #ayuda-encuadre {margin: 10px 0 0; font-size: 13px}
+.acciones-foto button,.acciones-encuadre button {font-size: 14px; min-height: 36px; padding: 6px 8px}
+#ajustes-foto {border-top: 1px solid var(--linea); padding-top: 12px}
+#ajustes-foto .pareja {grid-template-columns: repeat(2,minmax(0,1fr))}
+#ajustes-foto label {font-size: 14px; color: var(--lectura); font-weight: 400}
+#ajustes-foto output {float: right; color: white; font: 14px/1.5 var(--mono)}
+#ajustes-foto input {display: block; margin: 0 0 8px; cursor: pointer}
+#tira {position: relative; justify-content: safe center; flex-wrap: nowrap; overflow-x: auto; padding: 4px; scrollbar-width: thin}
+#tira button {flex: 0 0 44px; height: 55px; border-radius: 6px; cursor: grab; background-color: var(--superficie); background-repeat: no-repeat}
+#tira button:active {cursor: grabbing}
+#tira button:focus-visible {outline-offset: -5px}
+#foto-usadas button {cursor: grab}
+#zoom-movil {display: none}
+#desborde {margin-top: 6px; color: var(--error); font-size: 14px; text-align: center}
+#guia-foto {margin-top: 10px; text-align: center; text-wrap: balance}
+.preview-wrap {box-shadow: 0 0 0 1px var(--linea),0 12px 36px #0004}
+.preview-wrap.con-foto {cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none}
+.preview-wrap.con-foto .slide {pointer-events: none}
+.preview-wrap.arrastrando {cursor: grabbing}
+.preview-wrap.arrastrando::after {content: ""; position: absolute; inset: 0; border: 2px solid var(--cian); background: linear-gradient(90deg,transparent calc(100% - 1px),#fff8 0) 0 0/33.333% 100%, linear-gradient(transparent calc(100% - 1px),#fff8 0) 0 0/100% 33.333%; pointer-events: none}
+@media (max-height: 700px) {.vista-fija {position: static}}
+@media (max-width: 1150px) {
+  .top > span,#usuario {display: none}
+  .layout {grid-template-columns: 184px minmax(0,1fr)}
+  nav {padding-inline: 8px}
+  nav button {gap: 8px}
+}
 @media (max-width: 1000px) {
   :root {--barra: 64px}
   html {scroll-padding: calc(var(--barra) + 72px) 0 112px}
@@ -161,8 +240,15 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
   .top-right a {white-space: nowrap}
   .top > span, #usuario {display: none}
   .layout {display: block}
-  nav {top: var(--barra); z-index: 9; flex-direction: row; gap: 0; padding: 4px 8px; overflow-x: auto; border-bottom: 1px solid var(--borde); background: #000; scrollbar-width: none}
-  nav button {flex: none; padding-inline: 14px}
+  nav {top: var(--barra); z-index: 9; flex-direction: row; gap: 0; padding: 4px 8px; overflow-x: auto; border-bottom: 1px solid var(--borde); background: var(--fondo); scrollbar-width: none}
+  nav button {flex: none; padding-inline: 12px}
+  .pasos {gap: 16px; margin-top: 12px}
+  .top:has(#progreso:not([hidden])) .top-right a {display: none}
+  #progreso {width: auto; flex: 1; font-size: 13px}
+  #tira {margin-inline: auto; max-width: min(100%,560px)}
+  .inspector {padding: 14px}
+  #editor .toolbar {gap: 4px}
+  #editor .toolbar button {padding-inline: 8px}
   main {padding: 28px 16px 96px; border-left: 0}
   .heading {display: block; margin-bottom: 24px}
   .heading .actions {margin-top: 18px}
@@ -172,6 +258,7 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
   .vistas button {flex: 1; padding-inline: 8px}
   .radar-barra select {width: 100%}
   .fila > summary {flex-direction: column; align-items: stretch; gap: 4px; padding-inline: 16px}
+  .fila > summary::before {display: none}
   .fila-meta {max-width: none; text-align: left}
   .fila-cuerpo {padding-inline: 16px}
   .campos > button {justify-self: stretch}
@@ -184,19 +271,44 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
   /* Guardar siempre a mano */
   #editor {padding-bottom: 72px}
   #editor > .heading {position: static; margin: 0 0 20px; padding-block: 0}
-  #editor > .heading .actions {position: fixed; inset: auto 0 0; z-index: 9; gap: 6px 8px; margin: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--borde); background: #000}
+  #editor > .heading .actions {position: fixed; inset: auto 0 0; z-index: 9; gap: 6px 8px; margin: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--borde); background: var(--fondo)}
   #estado-post {flex-basis: 100%; margin: 0}
   #guardar-post {flex: 1}
   #notice:not(:empty) {bottom: 112px}
 }
+@media (min-width: 800px) and (max-width: 1000px) {
+  .editor-grid {grid-template-columns: minmax(0,1fr) minmax(320px,1fr); gap: 16px}
+  .vista-fija {position: sticky; top: 128px}
+  .nav-foto {display: none}
+}
+@media (max-width: 799px) {
+  .editor-grid {gap: 16px}
+  .zoom-escritorio {display: none}
+  #zoom-movil {display: block; margin: 6px auto 0; max-width: 380px}
+  #zoom-movil label {display: flex; align-items: center; gap: 12px; font-size: 14px}
+  #zoom-rapido {margin: 0; min-width: 0}
+  #valor-rapido {font: 14px var(--mono)}
+  #guia-foto {margin-top: 4px; font-size: 13px}
+}
+@media (max-width: 680px) {
+  nav button svg,.top:has(#progreso:not([hidden])) .top-right {display: none}
+  nav button {font-size: 14px; padding-inline: 8px}
+}
 @media (max-width: 480px) {
   .pareja {grid-template-columns: minmax(0, 1fr)}
-  /* Las cuatro secciones caben sin deslizar */
   nav {justify-content: space-between; padding-inline: 4px}
-  nav button {padding-inline: 4px; font-size: 14px}
+  nav button {padding-inline: 5px; font-size: 13px; flex-direction: column; gap: 3px; padding-block: 5px}
   #radar .heading .actions {flex-wrap: nowrap}
   #radar-tipo {flex: 1; min-width: 0}
-  .vistas button {font-size: 15px}
+  .vistas button {font-size: 14px}
+  #editor .toolbar button {font-size: 13px; padding-inline: 5px}
+  #contador {font-size: 13px}
+  .nav-laminas {gap: 4px}
+  .top-right {gap: 8px; font-size: 14px}
+  .top-right button {padding-inline: 10px}
+  #editor > .heading .actions {padding-inline: 10px}
+  #editor > .heading .actions > :is(a,button) {font-size: 14px; padding-inline: 10px}
+  .panel-ia,.publicar-caja {padding: 16px}
 }
 @media (max-width: 350px) {nav button {padding-inline: 3px; font-size: 13px}}
 
@@ -231,19 +343,17 @@ main {width: 100%; max-width: 1500px; padding: 40px clamp(20px, 4vw, 60px) 96px;
 .slide[data-tipo=pregunta] .slide-content>div:nth-child(2){text-align:center}
 .slide[data-tipo=pregunta] .slide-content h2{font-size:76px}
 .slide[data-tipo=pregunta] .slide-content p{font-size:42px}
-/* Solo el gancho lleva foto; el resto alterna fondos para que cada lámina se vea distinta */
+/* Fondos de las láminas sin foto. */
 .slide[data-tipo=dato],.slide[data-tipo=implicancias],.slide[data-tipo=reflexion]{background:#0b1725}
 .slide[data-tipo=implicancias] .slide-content>div:nth-child(2){background:#000}
 .slide.sin-titulo .slide-content h2{display:none}
 .slide.sin-titulo .slide-content p{font-size:50px;line-height:1.25;font-weight:600}
 .slide.sin-titulo.largo .slide-content p{font-size:42px}
-/* Foto: portada, panorámicas de a dos láminas y cierre atenuado */
+/* Foto de portada y panorámicas de a dos láminas. */
 .slide:not([data-foto]) :is(.slide-photo,.slide-veil,.slide-top,.slide-bottom){display:none}
 .slide-photo{right:auto;width:1080px}
 .slide[data-mitad] .slide-photo{width:2160px}
 .slide[data-mitad=der] .slide-photo{left:-1080px}
-.slide[data-foto=cierre] .slide-photo{filter:blur(10px);transform:scale(1.08)}
-.slide[data-foto=cierre] .slide-veil{background:rgba(0,0,0,.72)!important}
 .slide:is([data-foto=portada],[data-foto=interior]) .slide-content>div:nth-child(2){margin-top:auto;margin-bottom:56px}
 .slide-content footer img{mix-blend-mode:lighten}
 .slide[data-foto=interior] .slide-bottom{background:linear-gradient(to bottom,transparent,rgba(0,0,0,.76) 300px,rgba(0,0,0,.95))}

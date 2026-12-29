@@ -44,3 +44,15 @@ test('postEntrada conserva la foto propia de una lámina y rechaza rutas inváli
  assert.deepEqual(m.exports.postEntrada({...base,laminas:[{...l,sin_foto:true,imagen}]}).laminas[0],{...l,sin_foto:true});
  assert.throws(()=>m.exports.postEntrada({...base,laminas:[{...l,imagen:'https://x.cl/a.png'}]}),/Imagen/);
 });
+test('cada lámina conserva su recorte incluso si comparte la foto general',()=>{
+ const l=base.laminas[0],imagen='fondos/11111111-1111-4111-8111-111111111111.png';
+ const recorte={x:12.5,y:100,zoom:210,sombra:30};
+ const entrada=laminas=>m.exports.postEntrada({...base,imagen_privada:imagen,laminas}).laminas;
+ const guardadas=entrada([{...l,recorte:{...recorte,extra:true}},{...l,imagen,recorte:{...recorte,x:80}},l]);
+ assert.deepEqual(guardadas[0],{...l,recorte});
+ assert.deepEqual(guardadas[1].recorte,{...recorte,x:80});
+ assert.deepEqual(guardadas[2],l);
+ for(const cambio of [{x:-1},{y:101},{x:'50'},{x:NaN},{zoom:99},{zoom:401},{sombra:86},{sombra:null}]){
+  assert.throws(()=>entrada([{...l,recorte:{...recorte,...cambio}}]),/Recorte/);
+ }
+});
