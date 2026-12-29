@@ -82,6 +82,6 @@ Para retirar una nota publicada, revierte su commit `Publicar nota …`. La sala
 | `/assets/` | 1 día; si reemplazas un archivo, cámbiale el nombre |
 | `/sala/` | nunca (`no-store`, `noindex`) |
 
-- `Dockerfile` publica todo el repositorio salvo lo que excluye `.dockerignore`. Agrega ahí cualquier archivo nuevo que no sea del sitio.
+- `Dockerfile` copia al sitio solo las rutas admitidas en `.dockerignore`. Al agregar una sección, incluye su carpeta en esa lista y verifica su URL con `./verificar.sh`. La sala conserva la descarga de `sala/cli/nucleo.py`. Las pruebas, la administración y el servidor MCP quedan fuera.
 - Los borradores no pasan por este servidor: están en Supabase. El 23-12-2026, sin sesión, las tablas de la sala respondieron 401 y los buckets no listaron archivos.
 - Mantén Cloudflare en «solo DNS», salvo `www`. Con el proxy activo habría una segunda caché que vaciar y habría que revisar el límite de intentos de la sala, que usa la IP que informa Railway.
