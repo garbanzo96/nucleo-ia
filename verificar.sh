@@ -10,7 +10,7 @@ revisa(){ # nombre, esperado, obtenido
 pide(){ curl --path-as-is -s -m 20 -o /dev/null -w "$2" "$1"; }
 
 for ruta in / /en/ /notas/ /notas/index.json /base.css /styles.css /app.js /robots.txt; do revisa "$ruta" 200 "$(pide "$base$ruta" '%{http_code}')"; done
-for ruta in /no-existe /README.md /DESPLIEGUE.md /server.mjs /.git/config; do revisa "$ruta no se publica" 404 "$(pide "$base$ruta" '%{http_code}')"; done
+for ruta in /no-existe /README.md /DESPLIEGUE.md /server.mjs /.git/config /agentes/ejecutar.py /pruebas.sh; do revisa "$ruta no se publica" 404 "$(pide "$base$ruta" '%{http_code}')"; done
 for ruta in /sala/ /sala/sala.js /%2Fsala/sala.js; do revisa "$ruta pide contraseña y no se guarda" '401 no-store' "$(pide "$base$ruta" '%{http_code} %header{cache-control}')"; done
 
 if [[ "$base" == https://nucleo-ia.cl ]]; then
