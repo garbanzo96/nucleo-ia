@@ -1,5 +1,5 @@
 import { cargarFuente, contexto, exigirTexto, instrucciones, politica } from './servicio.ts';
-import { problemasBorrador, tiposGancho, TIPOS_LAMINA, evidenciaDe } from './editorial.mjs';
+import { problemasBorrador, tiposGancho, TIPOS_LAMINA, evidenciaDe, informeCompleto } from './editorial.mjs';
 import { problemasNota, fuenteDeNota } from './nota.mjs';
 
 // Arnés de redacción: borrador (con la voz del Núcleo) → hasta dos correcciones con los problemas concretos
@@ -117,9 +117,11 @@ export function pasoVerificar(p: Prep, borrador: unknown): Paso {
 
 // La verificación informa: las láminas sin respaldo vuelven marcadas para la revisión humana.
 export function cerrar(p: Prep, borrador: any, informe: any) {
-  const laminas = Array.isArray(informe?.laminas) ? informe.laminas : [];
+  const total = borrador.laminas.length;
+  const laminas = Array.isArray(informe?.laminas) ? informe.laminas.slice(0, total) : [];
   const alertas = laminas.map((x: any, i: number) => x?.respaldada === true ? null : `Lámina ${i + 1}: ${corto(x?.explicacion, 300) || 'revisar contra la fuente'}`).filter(Boolean);
   if (informe?.descripcion_respaldada === false) alertas.push('Descripción: revisar contra la fuente');
+  if (!informeCompleto(informe, total)) alertas.push('No se alcanzó a verificar todo contra la fuente: revisa cada dato antes de publicar');
   const alcance = p.fuente.tipo === 'prensa' ? 'nota de prensa: si menciona un estudio o una ley, busca y cita ese original' : p.fuente.tipo === 'oficial' ? 'texto de la página' : 'resumen';
   return { borrador, formato: p.formato, tipo_gancho: p.gancho, fuente_primaria: p.url, fuente: { ...p.fuente, alcance }, revision: informe, alertas, estado: 'borrador',
     advertencia: alertas.length ? `La verificación marcó ${alertas.length} punto(s) para revisar.` : 'La verificación no encontró problemas, pero una persona debe leer la fuente antes de publicar.' };
@@ -156,7 +158,6 @@ export async function redactarCompleto(p: Prep, correr: Correr, verificador: Cor
   }
   const informe = await extra(verificador, pasoVerificar(p, borrador), 12_000);
   const final = cerrar(p, borrador, informe ?? { laminas: [] });
-  if (informe === null) final.alertas.push('No se alcanzó a verificar contra la fuente: revisa cada dato antes de publicar');
   if (lista.length) final.alertas.push(...lista.slice(0, 6).map(x => 'Por corregir antes de publicar: ' + x));
   if (final.alertas.length) final.advertencia = `Borrador listo. Quedan ${final.alertas.length} punto(s) por revisar.`;
   return final;
