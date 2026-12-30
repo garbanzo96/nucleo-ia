@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { redactarCompleto, redactarNota, normalizar, mensajeVisible } from '../_shared/redaccion.ts';
+import { cerrar, redactarCompleto, redactarNota, normalizar, mensajeVisible } from '../_shared/redaccion.ts';
 import { tiposGancho } from '../_shared/editorial.mjs';
 
 const p: any = { ctx: { prompts: { redactar: 'r', voz: 'v', verificar: 'x', ganchos: 'g' }, anteriores: [], ejemplos: [], config: { lista_negra: [] } }, formato: 'noticia explicada', gancho: tiposGancho[0], tema: {}, url: 'https://x.cl/a',
@@ -13,6 +13,17 @@ Deno.test('camino normal: sin alertas y cada llamada lleva plazo', async () => {
   const r = await redactarCompleto(p, async (paso, e) => { esperas.push(e!); return esVerificar(paso) ? informe : paso.datos && (paso.datos as any).tipos ? {} : bueno(); });
   assert.deepEqual(r.alertas, []); assert.equal(r.borrador.laminas.length, 6); assert.ok(esperas.every(e => e > 0 && e <= 65_000));
 });
+Deno.test('cerrar avisa si la verificación está incompleta y conserva las observaciones', () => {
+  for (const parcial of [{}, { laminas: informe.laminas }, { ...informe, laminas: informe.laminas.slice(1) },
+    { ...informe, laminas: informe.laminas.map(() => ({ respaldada: true })) }]) {
+    const r = cerrar(p, bueno(), parcial);
+    assert.ok(r.alertas.length);
+    assert.doesNotMatch(r.advertencia, /no encontró problemas/);
+  }
+  const r = cerrar(p, bueno(), { laminas: [{ respaldada: false, explicacion: 'Falta la fecha' }], descripcion_respaldada: false });
+  assert.match(r.alertas.join(), /Lámina 1: Falta la fecha/);
+  assert.match(r.alertas.join(), /Descripción/);
+});
 Deno.test('una cifra sin respaldo que no se corrige llega como alerta, no como error', async () => {
   const malo = bueno(); malo.laminas[3].cuerpo = 'Afecta a 300 personas';
   const r = await redactarCompleto(p, async paso => esVerificar(paso) ? informe : malo);
@@ -22,6 +33,7 @@ Deno.test('si se acaba el plazo después del borrador, se entrega igual y avisa'
   let t = 0, llamadas = 0;
   const r = await redactarCompleto(p, async () => { llamadas++; t += 125_000; return bueno(); }, undefined, undefined, 130_000, () => t);
   assert.equal(llamadas, 1); assert.equal(r.borrador.laminas.length, 6); assert.match(r.alertas.join(), /No se alcanzó a verificar/);
+  assert.equal(r.alertas.length, 1);
 });
 Deno.test('si ganchos, corrección y verificación fallan por límite de la IA, el borrador queda', async () => {
   let n = 0; const malo = bueno(); malo.laminas[1].cuerpo = 'Son 77';

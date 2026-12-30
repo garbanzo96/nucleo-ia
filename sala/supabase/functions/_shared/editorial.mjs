@@ -100,8 +100,12 @@ export function validarBorrador(result,evidence,sourceUrl,prohibidas,recientes,f
   if(p.length)throw Error(p[0]);
   return result;
 }
+export function informeCompleto(report,total){
+  return Array.isArray(report?.laminas) && report.laminas.length===total && typeof report.descripcion_respaldada==='boolean'
+    && report.laminas.every(x=>typeof x?.respaldada==='boolean' && typeof x.explicacion==='string' && x.explicacion.trim());
+}
 export function validarVerificacion(report,total){
-  if(!report||!Array.isArray(report.laminas)||report.laminas.length!==total||report.laminas.some(x=>x?.respaldada!==true||typeof x?.explicacion!=='string'||!x.explicacion.trim())||report.descripcion_respaldada!==true)throw Error('La segunda pasada detectó afirmaciones sin respaldo o no pudo verificarlas');
+  if(!informeCompleto(report,total)||report.laminas.some(x=>!x.respaldada)||!report.descripcion_respaldada)throw Error('La segunda pasada detectó afirmaciones sin respaldo o no pudo verificarlas');
 }
 export function parseJson(text){try{return JSON.parse(text.replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,''))}catch{throw Error('El modelo no entregó JSON válido')}}
 
