@@ -25,11 +25,13 @@ python3 nucleo.py opciones           # formatos y tipos de gancho válidos
 
 Pide la contraseña de la sala al empezar. Después abre la sala en el navegador: el borrador aparece en Editor → Borradores guardados, donde se revisa, se pone la imagen y se aprueba como siempre.
 
+Si dos temas comparten el código de ocho caracteres, el comando muestra sus títulos e identificadores. Repite `redactar` con el identificador completo del tema que elegiste.
+
 Opciones: `--ia claude` o `--ia codex` (por defecto usa el que encuentre), `--modelo` para elegir modelo, `--formato` y `--gancho`.
 
 ## Qué hace y qué no
 
-- Tu IA corre sin herramientas: no lee tus archivos, no navega y no ejecuta comandos. Solo recibe el texto del paso y devuelve JSON.
+- El CLI pide a la IA que responda solo con JSON y quita `NUCLEO_SALA_CLAVE` del entorno del proceso. Con Claude Code desactiva las herramientas. Con Codex usa el modo de solo lectura, que aún permite leer archivos.
 - Cada respuesta vuelve a la sala, que aplica las mismas validaciones que la web: cifras presentes en la fuente, enlaces, lista negra, rotación de ganchos y verificación lámina por lámina.
 - No usa ni guarda claves de API. El consumo sale de tu plan de Claude o de ChatGPT, con sus límites.
 - Reescribir una lámina con IA se hace en la web (con clave de API) o a mano en el editor.

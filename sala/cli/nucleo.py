@@ -78,7 +78,7 @@ class Sala:
 
 
 def comando_ia(ia, modelo, sistema, salida):
-    """Arma el comando sin herramientas ni sesión persistente. El prompt va por stdin."""
+    """Arma el comando sin sesión persistente. Los datos van por stdin."""
     if ia == 'claude':
         cmd = ['claude', '-p', '--output-format', 'text', '--tools', '', '--no-session-persistence',
                '--strict-mcp-config', '--system-prompt', sistema + SISTEMA_EXTRA]
@@ -96,7 +96,9 @@ def correr_ia(ia, modelo, paso):
         salida = os.path.join(tmp, 'respuesta.txt')
         cmd = comando_ia(ia, modelo, paso['sistema'], salida)
         entrada = datos if ia == 'claude' else f"INSTRUCCIONES DE SISTEMA:\n{paso['sistema']}{SISTEMA_EXTRA}\n\nDATOS:\n{datos}"
-        r = subprocess.run(cmd, input=entrada, capture_output=True, text=True, timeout=600, cwd=tmp)
+        entorno = os.environ.copy()
+        entorno.pop('NUCLEO_SALA_CLAVE', None)
+        r = subprocess.run(cmd, input=entrada, capture_output=True, text=True, timeout=600, cwd=tmp, env=entorno)
         if r.returncode != 0:
             raise SystemExit(f'{ia} terminó con error: {(r.stderr or r.stdout).strip()[-500:]}')
         if ia == 'codex':
@@ -138,13 +140,32 @@ def evaluar(sala, ia, modelo):
 def fuente_de(sala, tema):
     if tema.startswith('https://'):
         return tema, None
-    if not re.fullmatch(r'[0-9a-f]{8}(-[0-9a-f-]{27})?', tema):
+    tema = tema.lower()
+    if re.fullmatch(r'[0-9a-f]{8}', tema):
+        # Postgres exige UUID completos incluso en los límites de una comparación.
+        filtro = f'id=gte.{tema}-0000-0000-0000-000000000000&id=lte.{tema}-ffff-ffff-ffff-ffffffffffff&limit=2'
+    elif re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', tema):
+        filtro = f'id=eq.{tema}'
+    else:
         raise SystemExit('Indica la URL de la fuente primaria o el código del tema que muestra `temas`.')
-    filas = sala.tabla(f'candidatos?select=id,fuente_primaria&id=gte.{tema}&limit=1&order=id') if len(tema) == 8 else sala.tabla(f'candidatos?select=id,fuente_primaria&id=eq.{tema}')
-    filas = [c for c in (filas or []) if c['id'].startswith(tema)]
+    filas = sala.tabla(f'candidatos?select=id,titulo,fuente_primaria&{filtro}')
+    if filas and len(filas) > 1:
+        opciones = '\n'.join(f"{c['id']}  {c.get('titulo', '')}" for c in filas)
+        raise SystemExit(f'Hay varios temas con ese código. Usa el identificador completo:\n{opciones}')
     if not filas or not filas[0]['fuente_primaria']:
         raise SystemExit('Ese tema no existe o no tiene fuente primaria.')
     return filas[0]['fuente_primaria'], filas[0]['id']
+
+
+def guardar(sala, base, borrador, informe, candidato):
+    """Cierra el arnés (la sala vuelve a validar) y guarda el borrador."""
+    final = sala.funcion('arnes', {**base, 'tarea': 'redactar', 'paso': 'cerrar', 'borrador': borrador, 'informe': informe})
+    b = final['borrador']
+    post = {'formato': final['formato'], 'tipo_gancho': final['tipo_gancho'], 'fuente_primaria': final['fuente_primaria'], 'candidato_id': candidato,
+            'laminas': b['laminas'], 'descripcion': b.get('descripcion', ''), 'ganchos': b.get('ganchos', []),
+            'sugerencia_imagen': b.get('sugerencia_imagen', {}), 'credito_imagen': '', 'imagen_privada': None,
+            'encuadre': 50, 'oscurecimiento': 20, 'checklist': {}}
+    return sala.funcion('guardar_post', post), final
 
 
 def redactar(sala, ia, modelo, tema, formato, gancho):
@@ -172,14 +193,7 @@ def redactar(sala, ia, modelo, tema, formato, gancho):
         borrador = correr_ia(ia, modelo, revision['paso'])
     print('Verificando contra la fuente…', flush=True)
     informe = correr_ia(ia, modelo, sala.funcion('arnes', {**base, 'paso': 'verificar', 'borrador': borrador})['paso'])
-    final = sala.funcion('arnes', {**base, 'paso': 'cerrar', 'borrador': borrador, 'informe': informe})
-    formato, gancho = base['formato'], base['tipo_gancho']
-    b = final['borrador']
-    post = {'formato': formato, 'tipo_gancho': gancho, 'fuente_primaria': url, 'candidato_id': candidato,
-            'laminas': b['laminas'], 'descripcion': b.get('descripcion', ''), 'ganchos': b.get('ganchos', []),
-            'sugerencia_imagen': b.get('sugerencia_imagen', {}), 'credito_imagen': '', 'imagen_privada': None,
-            'encuadre': 50, 'oscurecimiento': 20, 'checklist': {}}
-    guardado = sala.funcion('guardar_post', post)
+    guardado, final = guardar(sala, base, borrador, informe, candidato)
     print(f"Borrador guardado (revisión {guardado['revision']}). Ábrelo en la sala: Editor → Borradores guardados.")
     for alerta in final.get('alertas', []):
         print('Revisar · ' + alerta)
