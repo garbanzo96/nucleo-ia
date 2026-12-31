@@ -204,6 +204,18 @@ const CASOS=[
  assert.equal(d.getElementById('encuadre').value,'32');assert.equal(d.getElementById('oscurecer').value,'44');
  assert.match(d.querySelector('.slide-photo').style.backgroundImage,/blob:test/);
 }],
+['el diseño editorial cubre todo el carrusel, destaca la cifra y se guarda',async()=>{
+ const {w,calls}=setup(),d=w.document,$=id=>d.getElementById(id),post=w.__test.getPost(),prev=$('preview').dataset;
+ const elegir=v=>{$('diseno').value=v;$('diseno').onchange()};
+ post.imagen_privada=null;elegir('editorial');
+ assert.equal(prev.diseno,'editorial');assert.equal(prev.foto,undefined);assert.equal($('vista-avance').querySelectorAll('i').length,post.laminas.length);
+ $('agregar').click();assert.equal(w.__test.getPost().laminas[1].diseno,'editorial');
+ const lamina=w.__test.getPost().laminas[1],cifra=t=>{Object.assign(lamina,{tipo:'dato',titulo:t});elegir('editorial');assert.equal($('vista-titulo').textContent,t);return $('vista-titulo').querySelector('.cifra')?.textContent};
+ for(const [t,c] of [['Alcanzó a menos del 10 %','10 %'],['En 2026 hubo 1.200 millones de usuarios','1.200 millones'],['Costó $2026,5','$2026,5'],['Un 3,5% <b>más</b>','3,5%'],['GPT-4 en 2026',undefined],['Mide 10 milímetros','10']])assert.equal(cifra(t),c,t);
+ $('guardar-post').click();await new Promise(r=>w.setTimeout(r,30));
+ const enviado=calls.find(c=>c.name==='guardar_post').body;assert(enviado.laminas.every(l=>l.diseno==='editorial'));
+ elegir('');assert.equal(prev.diseno,undefined);assert(w.__test.getPost().laminas.every(l=>!l.diseno));
+}],
 ['guardar encuadre conserva la sexta lámina nítida y permite recuperar el recorte tras reabrir',async()=>{
  const {File}=require('node:buffer'),{w,calls,uploads}=setup(),d=w.document,$=id=>d.getElementById(id);
  w.__test.setPost({...w.__test.getPost(),imagen_privada:null});

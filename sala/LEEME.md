@@ -15,6 +15,7 @@ python3 preview.py
 
 En el Editor, elige **3. Láminas** y abre **Foto y recorte**. Toca una foto para cambiar solo la lámina que ves o arrástrala a otra miniatura. Si subes varias, se usa la primera y las demás quedan en la bandeja durante la sesión. Solo se guardan las imágenes asignadas al borrador.
 
+- **Diseño del carrusel** cambia todas las láminas a la vez. **Clásico** es el de siempre. **Editorial** alterna láminas claras y oscuras según el tipo, pone el texto en serifa, agranda la cifra de las láminas de tipo dato y muestra el ojo de puntos en la portada. Si la portada tiene foto, la foto reemplaza al ojo.
 - Para repetir la foto actual, abre **Aplicar a varias láminas**, marca los destinos y pulsa **Usar esta foto**. También puedes quitar fotos en grupo.
 
 - Arrastra la foto dentro del marco. Aumenta el zoom si necesitas más espacio para moverla. Con el foco en la vista previa, las flechas desplazan la foto y Mayús aumenta el paso.

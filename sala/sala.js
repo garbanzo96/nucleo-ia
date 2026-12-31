@@ -9,6 +9,8 @@ let dirty=true, busy=false, avisoWeb=''; // avisoWeb: avance o error de la publi
 const blankSlide = () => ({tipo:'contexto',titulo:'', cuerpo:'', fuente:'', alt:''});
 // Cada tipo de lámina tiene su rótulo y su diseño (ver sala.css, .slide[data-tipo]).
 const ROTULOS={gancho:'NÚCLEO IA',hecho:'QUÉ PASÓ',contexto:'CONTEXTO',dato:'EL DATO',cita:'LA CITA',implicancias:'QUÉ IMPLICA',reflexion:'PARA PENSAR',limites:'LO QUE NO SABEMOS',pregunta:'TU OPINIÓN'};
+// La primera cifra del título, sin confundir un año con el dato.
+const CIFRA=/(^|[\s(¿¡])((?!(?:19|20)\d\d(?!\d|[.,]\d))\$?\d+(?:[.,]\d+)*(?:\s?%|\s(?:mil millones|millones|mil)(?=[\s.,;:?!)]|$))?)/;
 const blankNota = () => ({titulo:'',bajada:'',cuerpo:'',fuentes:[],foto:false,foto_alt:'',revisor:'',correccion:''});
 const blankPost = () => ({nota:blankNota(),laminas:[blankSlide()],descripcion:'',formato:'noticia explicada',tipo_gancho:'hallazgo contraintuitivo',credito_imagen:'',imagen_privada:null,encuadre:50,oscurecimiento:20,checklist:{},estado:'borrador'});
 post=blankPost();
@@ -422,15 +424,30 @@ function pintarFoto() {
   preview.querySelector('.slide-veil').style.background=`rgba(0,0,0,${(r?.sombra??ajustesFoto().oscurecimiento??20)/100})`;
   return tipo;
 }
+// Diseño editorial: cabecera, avance y la cifra del dato en grande. El resto lo resuelve sala.css.
+function pintarDiseno(slide,tipo,n){
+ const titulo=$('vista-titulo');titulo.textContent=slide.titulo;
+ if(!slide.diseno){delete $('preview').dataset.diseno;return}
+ $('preview').dataset.diseno=slide.diseno;
+ // La portada siempre se marca con foto; sin una, aquí va el ojo.
+ if(!fotoDe(current))delete $('preview').dataset.foto;
+ const fecha=new Date(post.creado_en||Date.now()),mes=fecha.toLocaleDateString('es-CL',{month:'short'}).slice(0,3);
+ $('vista-cabecera').textContent=`${post.formato} / ${mes} ${fecha.getFullYear()}`;
+ $('vista-avance').replaceChildren(...Array.from({length:n},(_,i)=>{const punto=document.createElement('i');punto.classList.toggle('actual',i===current);return punto}));
+ const m=tipo==='dato'&&slide.titulo.match(CIFRA);if(!m)return;
+ const cifra=document.createElement('span'),inicio=m.index+m[1].length;cifra.className='cifra';cifra.textContent=m[2];
+ cifra.style.fontSize=Math.min(250,Math.floor(1450/m[2].length))+'px';
+ titulo.replaceChildren(slide.titulo.slice(0,inicio),cifra,slide.titulo.slice(inicio+m[2].length));
+}
 function updatePreview(){const slide=post.laminas[current],n=post.laminas.length; const tipo=ROTULOS[slide.tipo]?slide.tipo:(current===0?'gancho':'contexto');$('preview').dataset.tipo=tipo;
  const tipoFoto=pintarFoto();mostrarAjustes();
- $('preview').classList.toggle('sin-titulo',!slide.titulo.trim());$('preview').classList.toggle('largo',(slide.titulo+' '+slide.cuerpo).split(/\s+/).length>45);$('vista-rotulo').textContent=tipo==='gancho'?'':ROTULOS[tipo];$('vista-titulo').textContent=slide.titulo;$('vista-cuerpo').textContent=slide.cuerpo;$('vista-fuente').textContent=current===n-1?creditos():'';$('vista-numero').textContent=`${String(current+1).padStart(2,'0')} / ${String(post.laminas.length).padStart(2,'0')}`;$('contador').textContent=`${current+1} / ${post.laminas.length}`;
+ $('preview').classList.toggle('sin-titulo',!slide.titulo.trim());$('preview').classList.toggle('largo',(slide.titulo+' '+slide.cuerpo).split(/\s+/).length>45);$('vista-rotulo').textContent=tipo==='gancho'?'':ROTULOS[tipo];pintarDiseno(slide,tipo,n);$('vista-cuerpo').textContent=slide.cuerpo;$('vista-fuente').textContent=current===n-1?creditos():slide.diseno?slide.fuente:'';$('vista-numero').textContent=`${String(current+1).padStart(2,'0')} / ${String(post.laminas.length).padStart(2,'0')}`;$('contador').textContent=`${current+1} / ${post.laminas.length}`;
  syncNavegacion();renderFotos(); const w=$('preview-wrap').clientWidth; $('preview-wrap').style.height=`${w*1.25}px`;$('preview').style.transform=`scale(${w/1080})`;ajustarTexto();
  // La sombra parte 300 px sobre el texto: con poco texto se ve más foto y con mucho se sigue leyendo.
  const sombra=$('preview').querySelector('.slide-bottom'),y=(partes()[0].getBoundingClientRect().top-$('preview').getBoundingClientRect().top)*1080/w;sombra.style.top=tipoFoto==='interior'&&w?Math.max(0,Math.round(y-300))+'px':'';}
 // Achica el texto lo justo para que no choque con el pie; si aun así no cabe, se avisa al preparar.
 function partes(){const p=$('preview');return [p.querySelector('.slide-content > div:nth-child(2)'),p.querySelector('footer'),p.querySelector('.slide-label')]}
-function cabe(){const [c,f,r]=partes(),b=c.getBoundingClientRect();return b.bottom<=f.getBoundingClientRect().top&&b.top>=r.getBoundingClientRect().bottom-1&&c.scrollWidth<=c.clientWidth+1}
+function cabe(){const [c,f,r]=partes(),b=c.getBoundingClientRect(),pie=f.getBoundingClientRect();return b.bottom<=pie.top&&pie.bottom<=f.parentElement.getBoundingClientRect().bottom+1&&b.top>=r.getBoundingClientRect().bottom-1&&c.scrollWidth<=c.clientWidth+1}
 function ajustarTexto(){
  const [c]=partes();
  $('desborde').hidden=true;
@@ -438,7 +455,9 @@ function ajustarTexto(){
  $('desborde').hidden=false;
 }
 new ResizeObserver(updatePreview).observe($('preview-wrap'));
-function fillEditor(){ const formatos=[...$('formato').options].map(o=>o.value);if(formatos.length&&!formatos.includes(post.formato))post.formato=formatos[0];const idea=post.sugerencia_imagen||{};for(const k of ['mostrar','busqueda','prompt_ia'])$('idea-'+k).value=idea[k]||'';enlaceGoogle(); $('fuente-primaria').value=post.fuente_primaria||'';$('credito').value=post.credito_imagen||'';const s=post.laminas[current];$('tipo-lamina').value=ROTULOS[s.tipo]?s.tipo:(current===0?'gancho':'contexto');for(const id of ['titulo','cuerpo','fuente','alt'])$(id).value=s[id]||'';for(const id of ['formato','gancho','descripcion'])$(id).value=post[({gancho:'tipo_gancho'}[id]||id)]||'';updatePreview();renderNota();}
+// La serifa del diseño editorial carga recién al usarla: se vuelve a medir el texto.
+document.fonts?.addEventListener('loadingdone',updatePreview);
+function fillEditor(){ const formatos=[...$('formato').options].map(o=>o.value);if(formatos.length&&!formatos.includes(post.formato))post.formato=formatos[0];const idea=post.sugerencia_imagen||{};for(const k of ['mostrar','busqueda','prompt_ia'])$('idea-'+k).value=idea[k]||'';enlaceGoogle(); $('fuente-primaria').value=post.fuente_primaria||'';$('credito').value=post.credito_imagen||'';const s=post.laminas[current];$('diseno').value=s.diseno||'';$('tipo-lamina').value=ROTULOS[s.tipo]?s.tipo:(current===0?'gancho':'contexto');for(const id of ['titulo','cuerpo','fuente','alt'])$(id).value=s[id]||'';for(const id of ['formato','gancho','descripcion'])$(id).value=post[({gancho:'tipo_gancho'}[id]||id)]||'';updatePreview();renderNota();}
 // Nota para la web. El servidor arma la página; aquí solo se edita su texto.
 const CAMPOS_NOTA=['titulo','bajada','cuerpo','foto_alt','revisor','correccion'];
 function medirNota(){const n=post.nota,palabras=n.cuerpo.trim()?n.cuerpo.trim().split(/\s+/).length:0;$('nota-medidas').textContent=`Título: ${n.titulo.length} de 90 caracteres. Bajada: ${n.bajada.length} de 220. Texto: ${palabras} palabras, entre 250 y 450.`}
@@ -662,7 +681,8 @@ function syncNavegacion(){
 }
 $('posicion-lamina').onchange=()=>moverLamina(current,Number($('posicion-lamina').value));
 document.addEventListener('keydown',e=>{if(busy||arrastre||$('app').hidden||$('editor').hidden||e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest?.('input,textarea,select'))return;e.preventDefault();irA(current+(e.key==='ArrowLeft'?-1:1))});
-$('duplicar').onclick=()=>{if(llena())return;cerrarDestinos();post.laminas.splice(current+1,0,structuredClone(post.laminas[current]));current++;marcarCambio();fillEditor()};$('agregar').onclick=()=>{if(llena())return;cerrarDestinos();post.laminas.splice(current+1,0,blankSlide());current++;marcarCambio();fillEditor()};$('eliminar').onclick=()=>{if(post.laminas.length<2){notify('Debe quedar al menos una lámina.');return;}cerrarDestinos();post.laminas.splice(current,1);current=Math.min(current,post.laminas.length-1);marcarCambio();fillEditor()};
+$('diseno').onchange=()=>{for(const l of post.laminas)l.diseno=$('diseno').value||undefined;marcarCambio();updatePreview()};
+$('duplicar').onclick=()=>{if(llena())return;cerrarDestinos();post.laminas.splice(current+1,0,structuredClone(post.laminas[current]));current++;marcarCambio();fillEditor()};$('agregar').onclick=()=>{if(llena())return;cerrarDestinos();post.laminas.splice(current+1,0,{...blankSlide(),diseno:post.laminas[current].diseno});current++;marcarCambio();fillEditor()};$('eliminar').onclick=()=>{if(post.laminas.length<2){notify('Debe quedar al menos una lámina.');return;}cerrarDestinos();post.laminas.splice(current,1);current=Math.min(current,post.laminas.length-1);marcarCambio();fillEditor()};
 $('nuevo-post').onclick=()=>{if(dirty&&!confirm('Hay cambios sin guardar. ¿Crear un borrador nuevo?'))return;post=blankPost();candidateId=null;temaActual=null;alternas={base:'',urls:[]};respaldar(null);current=0;clearImage();dirty=true;renderHooks();fillEditor();syncControls();notify('Nuevo borrador local.');};
 function clearImage(){panel('panel-texto');avisoWeb='';cerrarDestinos();imageSelection++;imageValidation=false;for(const f of fotos.values())URL.revokeObjectURL(f.url);fotos.clear();$('imagen').value=''}
 // Respaldo en este navegador: si se cierra la pestaña o se cae la sesión, el borrador vuelve al entrar.
@@ -793,13 +813,13 @@ async function guardar(){
  const data=await invoke('guardar_post',post);
  post.id=data.id;post.revision=data.revision;post.estado=data.estado;
  await refresh();
- // Una versión anterior de guardar_post acepta el borrador pero omite recorte.
+ // Una versión anterior de guardar_post acepta el borrador pero omite recorte y diseno.
  // Conservar el respaldo y avisar si al releer esta revisión falta algún ajuste.
  const leido=posts.find(p=>p.id===post.id && p.revision===post.revision);
- if(leido && post.laminas.some((l,i)=>l.recorte && !leido.laminas[i]?.recorte)){
+ if(leido && post.laminas.some((l,i)=>['recorte','diseno'].some(k=>l[k] && !leido.laminas[i]?.[k]))){
   dirty=true;
   respaldar(post);
-  throw Error('El servidor guardó el texto y las fotos, pero omitió los recortes. Mantén la pestaña abierta y vuelve a guardar cuando se actualice la sala.');
+  throw Error('El servidor guardó el texto y las fotos, pero omitió los recortes o el diseño. Mantén la pestaña abierta y vuelve a guardar cuando se actualice la sala.');
  }
  post.laminas.forEach((_,i)=>recordarEncuadre(i));
  dirty=false;
@@ -828,7 +848,7 @@ async function guardarBorrador(fijarEncuadre=false){
 }
 $('guardar-post').onclick=()=>guardarBorrador();
 $('guardar-encuadre').onclick=()=>guardarBorrador(true);
-$('redactar').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}if(post.laminas.some(l=>l.titulo||l.cuerpo||l.imagen||l.recorte)&&!confirm(`Esto reemplazará las láminas actuales${post.laminas.some(l=>l.imagen||l.recorte)?' y sus fotos y recortes propios':''}. ¿Continuar?`))return;setBusy(true,'Generando el carrusel…');notify('Suele tardar entre 1 y 2 minutos. Mantén abierta la pestaña.',true);try{const data=await invoke('redactar',{alternativas:post.fuente_primaria===alternas.base?alternas.urls:[],fuente_primaria:post.fuente_primaria,formato:post.formato,tipo_gancho:post.tipo_gancho,tema:temaActual});if(!Array.isArray(data?.borrador?.laminas))throw Error('El servidor no entregó láminas.');cerrarDestinos();post.laminas=normalizarPost(data.borrador).laminas;post.descripcion=data.borrador.descripcion||'';post.sugerencia_imagen=data.borrador.sugerencia_imagen;post.ganchos=data.borrador.ganchos||[];if(data.formato)post.formato=data.formato;if(data.tipo_gancho)post.tipo_gancho=data.tipo_gancho;usarFuente(data);current=0;marcarCambio();renderHooks();fillEditor();panel('panel-texto');$('paso-laminas').scrollIntoView?.();notify([data.advertencia||'Revisa cada afirmación y cifra en la fuente.',...(data.alertas||[])].join(' · '))}catch(err){notify('No se pudo redactar: '+err.message)}finally{setBusy(false)}};
+$('redactar').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}if(post.laminas.some(l=>l.titulo||l.cuerpo||l.imagen||l.recorte)&&!confirm(`Esto reemplazará las láminas actuales${post.laminas.some(l=>l.imagen||l.recorte)?' y sus fotos y recortes propios':''}. ¿Continuar?`))return;setBusy(true,'Generando el carrusel…');notify('Suele tardar entre 1 y 2 minutos. Mantén abierta la pestaña.',true);try{const data=await invoke('redactar',{alternativas:post.fuente_primaria===alternas.base?alternas.urls:[],fuente_primaria:post.fuente_primaria,formato:post.formato,tipo_gancho:post.tipo_gancho,tema:temaActual});if(!Array.isArray(data?.borrador?.laminas))throw Error('El servidor no entregó láminas.');cerrarDestinos();const {diseno}=post.laminas[0];post.laminas=normalizarPost(data.borrador).laminas.map(l=>({...l,diseno}));post.descripcion=data.borrador.descripcion||'';post.sugerencia_imagen=data.borrador.sugerencia_imagen;post.ganchos=data.borrador.ganchos||[];if(data.formato)post.formato=data.formato;if(data.tipo_gancho)post.tipo_gancho=data.tipo_gancho;usarFuente(data);current=0;marcarCambio();renderHooks();fillEditor();panel('panel-texto');$('paso-laminas').scrollIntoView?.();notify([data.advertencia||'Revisa cada afirmación y cifra en la fuente.',...(data.alertas||[])].join(' · '))}catch(err){notify('No se pudo redactar: '+err.message)}finally{setBusy(false)}};
 // Si el medio bloquea la lectura, el servidor usa otra nota del mismo hecho: se cambia el enlace y se dice.
 function usarFuente(data){if(!data.fuente_primaria||data.fuente_primaria===post.fuente_primaria)return;post.fuente_primaria=alternas.base=data.fuente_primaria;data.alertas=[...(data.alertas||[]),'La fuente principal bloquea la lectura automática: se usó '+host(data.fuente_primaria)]}
 $('redactar-nota').onclick=async()=>{if(busy)return;if(!post.fuente_primaria){notify('Pega primero el enlace de la fuente.');$('fuente-primaria').focus();return}
@@ -844,8 +864,8 @@ async function reescribir(tipo){const contenido=tipo==='gancho'?{texto:post.lami
 $('reescribir-lamina').onclick=()=>reescribir('lamina');$('reescribir-gancho').onclick=()=>reescribir('gancho');
 const OPCIONES={width:1080,height:1350,pixelRatio:1,quality:.92,style:{transform:'none'}},SAFARI=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 async function cargarExportador(){
- const {toJpeg}=await import('https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/+esm');await document.fonts.ready;
- if(!document.fonts.check('700 80px Inter')||!document.fonts.check('400 38px Inter'))throw Error('No cargaron las tipografías. Revisa la conexión y vuelve a intentar.');
+ const {toJpeg}=await import('https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/+esm');await Promise.all(['400 56px "IBM Plex Serif"','400 24px "IBM Plex Mono"'].map(f=>document.fonts.load(f)));await document.fonts.ready;
+ if(!document.fonts.check('700 80px Inter')||!document.fonts.check('400 38px Inter')||!document.fonts.check('400 56px "IBM Plex Serif"'))throw Error('No cargaron las tipografías. Revisa la conexión y vuelve a intentar.');
  return toJpeg;
 }
 // Safari entrega las primeras copias sin imágenes: se repite antes de usar la buena.
